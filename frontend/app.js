@@ -69,10 +69,12 @@ function shell() {
   $("#langs").innerHTML = LANGS.map(([k, l]) => `<button class="${k === LANG ? "on" : ""}" data-l="${k}">${l}</button>`).join("");
   $("#langs").onclick = e => { const l = e.target.dataset.l; if (!l) return; LANG = l; localStorage.setItem("lang", l); document.documentElement.lang = l === "uzc" ? "uz-Cyrl" : l; route(); };
   const h = location.hash || "#home";
-  const items = [["#home", "home", "nav_home"], ["#rights", "shield", "nav_rights"], ["#new", "plus", "nav_new"], ["#my", "list", "nav_my"], ["#profile", "user", "nav_profile"]];
-  $("#nav").innerHTML = items.map(([href, i, k]) => href === "#new"
-    ? `<a href="${href}" class="plus ${h.startsWith(href) ? "on" : ""}"><span class="pc">${ic(i, 26, 2.4)}</span>${t(k)}</a>`
+  const items = [["#home", "home", "nav_home"], ["#rights", "shield", "nav_rights"], ["#chat", "mic", ""], ["#my", "list", "nav_my"], ["#profile", "user", "nav_profile"]];
+  $("#nav").innerHTML = items.map(([href, i, k]) => href === "#chat"
+    ? `<a href="#chat" class="micnav ${h.startsWith(href) ? "on" : ""}" id="navmic"><span class="pc">${ic("mic", 30, 2.2)}</span></a>`
     : `<a href="${href}" class="${h.startsWith(href) || (href === "#my" && h.startsWith("#c/")) ? "on" : ""}">${ic(i)}${t(k)}</a>`).join("");
+  $("#navmic").onclick = e => { e.preventDefault(); if (location.hash.startsWith("#chat")) { const m = $("#mic"); m && m.click(); } else { AUTO_MIC = true; location.hash = "#chat"; } };
+  document.body.classList.toggle("chatmode", h.startsWith("#chat"));
 }
 async function route() {
   if (location.hash.startsWith("#oneid=")) { USER_ID = location.hash.slice(7); localStorage.setItem("uid", USER_ID); location.hash = "#profile"; return; }
@@ -84,6 +86,8 @@ async function route() {
   if (h.startsWith("#rights")) return rights();
   if (h.startsWith("#profile")) return profile();
   if (h.startsWith("#narx")) return narxPage();
+  if (h.startsWith("#chat")) return chatPage();
+  if (h.startsWith("#kamera")) return kameraPage();
   return home();
 }
 window.addEventListener("hashchange", route);
@@ -114,19 +118,21 @@ function browserSTT(btn, onText) {
   btn.classList.add("rec"); btn.innerHTML = ic("stop", 26);
   r.onresult = e => onText(e.results[0][0].transcript, null);
   r.onerror = e => toast("Mikrofon: " + e.error);
-  r.onend = () => { btn.classList.remove("rec"); btn.innerHTML = ic("mic", 28); rec = null; };
+  r.onend = () => { btn.classList.remove("rec"); btn.innerHTML = ic("mic", 28); rec = null; const n = $("#navmic"); n && n.classList.remove("rec"); };
   rec = { stop: () => r.stop() }; r.start(); return true;
 }
-async function recordToggle(btn, onText) {
+async function recordToggle(btn, onText, small) {
+  const ICN = () => ic("mic", small ? 20 : 28), STP = () => ic("stop", small ? 18 : 26);
+  const nav = $("#navmic"); const syncNav = on => nav && nav.classList.toggle("rec", on);
   if (rec) { rec.stop(); return; }
-  if (BROWSER_STT && browserSTT(btn, onText)) return;
+  if (BROWSER_STT && browserSTT(btn, onText)) { syncNav(true); return; }
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: false } }); }
   catch (e) { toast("Mikrofonga ruxsat berilmadi"); return; }
   const chunks = [], mr = new MediaRecorder(stream);
   mr.ondataavailable = e => chunks.push(e.data);
   mr.onstop = async () => {
-    stream.getTracks().forEach(x => x.stop()); rec = null; btn.classList.remove("rec");
+    stream.getTracks().forEach(x => x.stop()); rec = null; btn.classList.remove("rec"); syncNav(false);
     btn.innerHTML = '<span class="spin"></span>';
     try {
       const wav = await toWav(new Blob(chunks, { type: mr.mimeType || "audio/webm" }));
@@ -142,15 +148,16 @@ async function recordToggle(btn, onText) {
         BROWSER_STT = true; sessionStorage.setItem("bstt", "1"); toast("Server ovozni tanimadi — endi brauzer orqali taniymiz, qayta ayting");
       } else toast(e.message);
     }
-    btn.innerHTML = ic("mic", 28);
+    btn.innerHTML = ICN();
   };
-  mr.start(); rec = mr; btn.classList.add("rec"); btn.innerHTML = ic("stop", 26);
+  mr.start(); rec = mr; btn.classList.add("rec"); btn.innerHTML = STP(); syncNav(true);
 }
 let audio = null, speakTimer = null, speakQueue = [];
 function setSpeaking(on) { document.querySelectorAll(".bobo").forEach(b => b.classList.toggle("speaking", on)); }
 function stopSpeak() { speakQueue = []; if (audio) { audio.onended = null; audio.pause(); audio = null; } clearTimeout(speakTimer); setSpeaking(false); }
-async function speak(text, onDone) {
+async function speak(text, onDone, force) {
   stopSpeak();
+  if (MUTE && !force) { onDone && onDone(); return; }
   try {
     const blob = await api("/api/tts", { json: { text, lang: LANG } });
     audio = new Audio(URL.createObjectURL(blob));
@@ -168,23 +175,51 @@ function boboHTML(size = 200) {
 let CHAT = JSON.parse(sessionStorage.getItem("chat") || "[]");
 let MODE = "bobo";
 const saveChat = () => sessionStorage.setItem("chat", JSON.stringify(CHAT.slice(-20).map(x => { const y = { ...x }; delete y._st; return y; })));
-function home() {
+let AUTO_MIC = false, MUTE = localStorage.getItem("mute") === "1";
+function tile(href, icon, title, sub, color, badge = "") {
+  return `<a href="${href}" class="tile"><span class="ti" style="background:${color[0]};color:${color[1]}">${icon}</span><b>${title}</b><span class="sm mut">${sub}</span>${badge}</a>`;
+}
+async function home() {
   $("#view").innerHTML = `
-  <div class="hero">${boboHTML()}
-    <div class="h1">${t("hello")}</div><p class="mut" style="margin-top:8px">${t("hello_sub")}</p></div>
-  ${hasPlan("premium") ? `<label class="row sm" style="justify-content:center;margin-top:10px"><input type="checkbox" id="adv" ${MODE === "advokat" ? "checked" : ""}> ${ic("scale", 16)} ${t("advocate")}</label>` : ""}
-  <div class="micbar"><button class="mic" id="mic">${ic("mic", 28)}</button>
-    <form class="ask" id="ask"><input id="q" placeholder="${t("ask_ph")}" autocomplete="off"><button>${ic("send", 20)}</button></form></div>
-  <div class="chips">${["q1", "q2", "q3", "q4"].map(k => `<button class="chip" data-q="${esc(t(k))}">${t(k)}</button>`).join("")}</div>
-  <a href="#narx" class="card row" style="margin-top:12px;text-decoration:none;color:inherit;border:2px solid var(--sf)"><span class="ic" style="width:46px;height:46px;border-radius:14px;background:var(--sfl);color:#9A5B07;display:grid;place-items:center">${ic("scale", 24)}</span>
-    <span style="flex:1"><b>${t("price_t")}</b><br><span class="sm mut">${t("price_sub")}</span></span><span class="tag t-em">💊 ${t("active")}</span></a>
+  <a href="#chat" class="card hello" style="text-decoration:none;color:inherit">${boboHTML(86)}
+    <div style="flex:1"><b class="L" style="font-size:19px">${t("hello")}</b><div class="sm mut" style="margin-top:4px">${t("hello_sub")}</div>
+    <span class="btn" style="margin-top:10px;padding:10px;font-size:14.5px">${ic("mic", 18)} ${t("ask_bobo")}</span></div></a>
+  <div class="tiles">
+    ${tile("#kamera", ic("cam", 26), t("cam_t"), t("cam_sub"), ["var(--eml)", "var(--em)"])}
+    ${tile("#narx", ic("scale", 26), t("price_t"), t("price_short"), ["var(--sfl)", "#9A5B07"], `<span class="tag t-em" style="font-size:11px">💊 ${t("active")}</span>`)}
+    ${tile("#new", ic("send", 26), t("file_complaint"), t("new_short"), ["var(--blul)", "var(--blu)"])}
+    ${tile("#rights", ic("shield", 26), t("rights_t"), t("rights_short"), ["var(--viol)", "var(--vio)"])}
+  </div>
+  <div id="last"></div>`;
+  $(".hello .bobo").style.margin = "0";
+  try {
+    const my = await api("/api/my");
+    if (my.length && $("#last")) { const c = my[0];
+      $("#last").innerHTML = `<div class="stl" style="margin-top:16px">${t("nav_my")}</div><a class="card item" href="#c/${c.id}"><div class="row" style="justify-content:space-between"><span class="tag t-gr">№ ${c.code}</span><span class="tag ${ST_TAG[c.status]}">${t("st_" + c.status)}</span></div><div style="margin-top:6px;font-weight:600">${esc(c.text.slice(0, 90))}…</div></a>`; }
+  } catch (e) { }
+}
+function chatPage() {
+  $("#view").innerHTML = `
+  <div class="chathead"><a href="#home" class="ib">${ic("back", 20)}</a><div class="av sm bobo" style="width:38px;height:38px;margin:0;border-width:2px"><video class="idle" src="assets/bobo_idle.mp4" autoplay muted loop playsinline></video><video class="talk" src="assets/bobo_talk.mp4" autoplay muted loop playsinline></video></div>
+    <div style="flex:1"><b class="L">Donishmand bobo</b><div class="sm mut" id="cst">${MODE === "advokat" ? t("advocate") : t("chat_sub")}</div></div>
+    ${hasPlan("premium") ? `<button class="ib ${MODE === "advokat" ? "on" : ""}" id="adv" title="${t("advocate")}">${ic("scale", 19)}</button>` : ""}
+    <button class="ib" id="mute" title="🔊">${ic("vol", 19)}</button><button class="ib" id="clr" title="+">${ic("plus", 19)}</button></div>
+  <div id="chatEmpty"></div>
   <div class="chat" id="chat"></div>
-  <a href="#new" class="btn ghost" style="margin-top:16px;text-decoration:none">${ic("plus", 20)} ${t("file_complaint")}</a>`;
-  drawChat();
-  if ($("#adv")) $("#adv").onchange = e => MODE = e.target.checked ? "advokat" : "bobo";
-  $("#ask").onsubmit = e => { e.preventDefault(); const v = $("#q").value.trim(); if (v) { $("#q").value = ""; ask(v); } };
-  $(".chips").onclick = e => { const q = e.target.dataset.q; if (q) ask(q); };
-  $("#mic").onclick = () => recordToggle($("#mic"), (txt, ovoz) => txt && ask(txt, ovoz));
+  <div class="chatbar"><form class="ask" id="ask"><input id="q" placeholder="${t("ask_ph")}" autocomplete="off"><button type="button" class="ib" id="mic" style="background:var(--eml);color:var(--em)">${ic("mic", 20)}</button><button>${ic("send", 20)}</button></form></div>`;
+  const empty = () => { $("#chatEmpty").innerHTML = CHAT.length ? "" : `<div class="hero">${boboHTML(170)}<div class="h2">${t("hello")}</div><p class="mut sm" style="margin-top:6px">${t("hello_sub")}</p>
+      <div class="chips" style="justify-content:center;flex-wrap:wrap">${["q1", "q2", "q3", "q4"].map(k => `<button class="chip" data-q="${esc(t(k))}">${t(k)}</button>`).join("")}</div></div>`;
+    $("#chatEmpty").querySelectorAll("[data-q]").forEach(b => b.onclick = () => ask(b.dataset.q)); };
+  empty(); drawChat();
+  const setMute = () => { $("#mute").classList.toggle("off", MUTE); $("#mute").style.opacity = MUTE ? .45 : 1; };
+  setMute();
+  $("#mute").onclick = () => { MUTE = !MUTE; localStorage.setItem("mute", MUTE ? "1" : "0"); if (MUTE) stopSpeak(); setMute(); };
+  $("#clr").onclick = () => { CHAT = []; saveChat(); stopSpeak(); chatPage(); };
+  if ($("#adv")) $("#adv").onclick = () => { MODE = MODE === "advokat" ? "bobo" : "advokat"; chatPage(); };
+  $("#ask").onsubmit = e => { e.preventDefault(); const v = $("#q").value.trim(); if (v) { $("#q").value = ""; $("#chatEmpty").innerHTML = ""; ask(v); } };
+  const micBtn = $("#mic");
+  micBtn.onclick = () => recordToggle(micBtn, (txt, ovoz) => { if (txt) { $("#chatEmpty").innerHTML = ""; ask(txt, ovoz); } }, true);
+  if (AUTO_MIC) { AUTO_MIC = false; setTimeout(() => micBtn.click(), 200); }
 }
 function drawChat(typing) {
   const el = $("#chat"); if (!el) return;
@@ -469,13 +504,13 @@ async function rights() {
   $(".bobo").style.margin = "0";
   $("#rs").oninput = e => { const q = e.target.value.toLowerCase(); document.querySelectorAll(".right").forEach(d => d.style.display = d.dataset.s.includes(q) ? "" : "none"); };
   const sayOne = x => `${x[lk][0]}. ${x[lk][1]}`;
-  document.querySelectorAll(".say").forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); const x = all.find(y => y.id === b.dataset.id); document.querySelector(`details[data-id="${x.id}"]`).open = true; speak(sayOne(x)); });
+  document.querySelectorAll(".say").forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); const x = all.find(y => y.id === b.dataset.id); document.querySelector(`details[data-id="${x.id}"]`).open = true; speak(sayOne(x), null, true); });
   // barchasini ketma-ket: huquqlar, keyin majburiyatlar
   $("#all").onclick = () => {
     const list = [...KB.huquqlar, ...KB.majburiyatlar]; let i = 0;
     const next = () => { if (i >= list.length || !location.hash.startsWith("#rights")) return; const x = list[i++];
       document.querySelectorAll("details.right").forEach(d => d.open = d.dataset.id === x.id); document.querySelector(`details[data-id="${x.id}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
-      speak(sayOne(x), next); };
+      speak(sayOne(x), next, true); };
     next();
   };
 }
@@ -502,7 +537,7 @@ async function narxPage() {
   geo(async (la, lo) => { NX.near = await api(`/api/businesses/near?lat=${la}&lng=${lo}&soha=dorixona`); NX.near.sort((a, b) => (b.soha === "dorixona") - (a.soha === "dorixona"));
     if (!NX.biz) NX.biz = NX.near.find(b => b.soha === "dorixona")?.id; $("#nxb").innerHTML = NX.near.map(b => `<option value="${b.id}" ${b.id === NX.biz ? "selected" : ""}>${esc(b.nom)} · ${b.masofa} ${t("m")}</option>`).join(""); });
   $("#nxb").onchange = e => NX.biz = +e.target.value;
-  drawItems();
+  drawItems(); if (NX.res) drawRes();
   let tm = null;
   $("#nxq").oninput = e => { clearTimeout(tm); const q = e.target.value; tm = setTimeout(async () => {
     if (q.length < 2) { $("#nxs").innerHTML = ""; return; }
@@ -558,6 +593,51 @@ function drawRes() {
       NX = { items: [], biz: NX.biz, near: NX.near, res: null, dalil: null }; location.hash = "#c/" + c.id;
     } catch (e) { toast(e.message); b.disabled = false; b.textContent = t("claim_send"); }
   };
+}
+
+// ---------------------------------------------------------------- kamera: chek / yorliqni suratga olish
+let CAM = null, CAMMODE = "dori";
+function camStop() { if (CAM) { CAM.getTracks().forEach(x => x.stop()); CAM = null; } }
+window.addEventListener("hashchange", () => { if (!location.hash.startsWith("#kamera")) camStop(); });
+async function kameraPage() {
+  $("#view").innerHTML = `<div class="row" style="justify-content:space-between"><div class="h2">${t("cam_t")}</div><a href="#home" class="ib">${ic("back", 20)}</a></div>
+    <div class="seg" style="margin-top:10px"><button data-m="dori" class="${CAMMODE === "dori" ? "on" : ""}">${t("cam_mode_drug")}</button><button data-m="yorliq" class="${CAMMODE === "yorliq" ? "on" : ""}">${t("cam_mode_label")}</button></div>
+    <div class="cam"><video id="cv" autoplay playsinline muted></video><div class="frame"><i></i><i></i><i></i><i></i></div><div class="scan" id="csc"></div><div class="flash" id="cfl"></div></div>
+    <p class="sm mut" style="text-align:center;margin-top:8px" id="chn">${t("cam_hint")}</p>
+    <div class="row" style="justify-content:center;gap:26px;margin-top:6px">
+      <label class="ib big" title="${t("from_gallery")}">${ic("doc", 22)}<input type="file" accept="image/*,application/pdf" id="cg" hidden></label>
+      <button class="shutter" id="csh"></button><span class="ib big" style="visibility:hidden"></span></div>
+    <div id="cres"></div>`;
+  document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { CAMMODE = b.dataset.m; document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === b)); });
+  try {
+    CAM = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    $("#cv").srcObject = CAM;
+  } catch (e) { $("#chn").textContent = t("cam_none"); $("#cv").style.display = "none"; }
+  $("#cg").onchange = e => e.target.files[0] && camProcess(e.target.files[0]);
+  $("#csh").onclick = () => {
+    const v = $("#cv"); if (!CAM || !v.videoWidth) return $("#cg").click();
+    const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0);
+    $("#cfl")?.classList.add("on"); setTimeout(() => $("#cfl")?.classList.remove("on"), 250);
+    c.toBlob(b => camProcess(new File([b], "kamera.jpg", { type: "image/jpeg" })), "image/jpeg", 0.92);
+  };
+}
+async function camProcess(file) {
+  $("#csc")?.classList.add("on"); $("#cres").innerHTML = `<div style="text-align:center;padding:14px"><span class="spin dk"></span> ${t("reading")}</div>`;
+  try {
+    const up = new FormData(); up.append("file", file);
+    const o = await api("/api/ocr", { method: "POST", body: up });
+    if (CAMMODE === "dori") {
+      const fd = new FormData(); fd.append("file", file); fd.append("business_id", NX.biz || 0);
+      try { NX.res = await api("/api/narx/chek", { method: "POST", body: fd }); NX.dalil = o.dalil; camStop(); location.hash = "#narx"; }
+      catch (e) { NX.dalil = o.dalil; toast(e.message); camStop(); location.hash = "#narx"; }
+    } else {
+      // murojaat ustasiga dalil sifatida o'tkazamiz
+      W = { step: 2, text: "", dalillar: [o.dalil], ocr: null, ocrList: [Object.assign({}, o, { loading: false })], lat: null, lng: null, biz: null, near: [], preview: null };
+      if (o.ocr?.ok) { W.ocr = { ...o.ocr }; if (o.ocr.muddati_otgan) W.text = `${o.ocr.mahsulot || "Mahsulot"} sotib oldim, yaroqlilik muddati (${o.ocr.yaroqlilik_muddati}) o'tib ketgan.`; }
+      camStop(); W.step = W.text ? 2 : 1; location.hash = "#new";
+    }
+  } catch (e) { toast(e.message); if ($("#cres")) $("#cres").innerHTML = ""; }
+  $("#csc")?.classList.remove("on");
 }
 
 // ---------------------------------------------------------------- profil: OneID va tariflar
