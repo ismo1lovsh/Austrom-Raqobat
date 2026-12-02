@@ -67,18 +67,35 @@ async function toWav(blob) {
   const ctx = new (window.AudioContext || window.webkitAudioContext)();
   const buf = await ctx.decodeAudioData(await blob.arrayBuffer()); ctx.close();
   const sr = 16000, ch = buf.getChannelData(0), ratio = buf.sampleRate / sr, n = Math.floor(ch.length / ratio);
+  let peak = 0; for (let i = 0; i < ch.length; i++) peak = Math.max(peak, Math.abs(ch[i]));
+  const gain = peak > 0.001 ? Math.min(20, 0.9 / peak) : 1; // past ovozni kuchaytirish
   const pcm = new Int16Array(n);
-  for (let i = 0; i < n; i++) { const v = Math.max(-1, Math.min(1, ch[Math.floor(i * ratio)])); pcm[i] = v < 0 ? v * 0x8000 : v * 0x7fff; }
+  for (let i = 0; i < n; i++) { const v = Math.max(-1, Math.min(1, ch[Math.floor(i * ratio)] * gain)); pcm[i] = v < 0 ? v * 0x8000 : v * 0x7fff; }
   const out = new DataView(new ArrayBuffer(44 + n * 2)), w = (o, str) => [...str].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0)));
   w(0, "RIFF"); out.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt "); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
   out.setUint32(24, sr, true); out.setUint32(28, sr * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); w(36, "data"); out.setUint32(40, n * 2, true);
   pcm.forEach((v, i) => out.setInt16(44 + i * 2, v, true));
-  return new Blob([out], { type: "audio/wav" });
+  const b = new Blob([out], { type: "audio/wav" }); b.dur = n / sr; b.peak = peak;
+  return b;
+}
+// zaxira: brauzerning o'z nutq tanish xizmati (Chrome/Edge)
+let BROWSER_STT = sessionStorage.getItem("bstt") === "1";
+function browserSTT(btn, onText) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return false;
+  const r = new SR(); r.lang = { uz: "uz-UZ", uzc: "uz-UZ", ru: "ru-RU", en: "en-US" }[LANG]; r.interimResults = false;
+  btn.classList.add("rec"); btn.innerHTML = ic("stop", 26);
+  r.onresult = e => onText(e.results[0][0].transcript);
+  r.onerror = e => toast("Mikrofon: " + e.error);
+  r.onend = () => { btn.classList.remove("rec"); btn.innerHTML = ic("mic", 28); rec = null; };
+  rec = { stop: () => r.stop() }; r.start(); return true;
 }
 async function recordToggle(btn, onText) {
   if (rec) { rec.stop(); return; }
+  if (BROWSER_STT && browserSTT(btn, onText)) return;
   let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { toast(t("voice_off")); return; }
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+  catch (e) { toast("Mikrofonga ruxsat berilmadi"); return; }
   const chunks = [], mr = new MediaRecorder(stream);
   mr.ondataavailable = e => chunks.push(e.data);
   mr.onstop = async () => {
@@ -86,9 +103,16 @@ async function recordToggle(btn, onText) {
     btn.innerHTML = '<span class="spin"></span>';
     try {
       const wav = await toWav(new Blob(chunks, { type: mr.mimeType || "audio/webm" }));
+      if (wav.dur < 0.8) throw new Error("Juda qisqa — tugmani bosib, gapirib bo'lgach yana bosing");
+      if (wav.peak < 0.01) throw new Error("Mikrofondan ovoz kelmadi — Windows sozlamalarida mikrofonni tekshiring");
       const fd = new FormData(); fd.append("audio", wav, "ovoz.wav"); fd.append("lang", LANG === "uzc" ? "uz" : LANG);
       const r = await api("/api/stt", { method: "POST", body: fd }); onText(r.text || "");
-    } catch (e) { toast(/sozlanmagan/.test(e.message) ? t("voice_off") : e.message); }
+    } catch (e) {
+      if (/sozlanmagan/.test(e.message)) toast(t("voice_off"));
+      else if (/VoiceLab|tanib/.test(e.message) && (window.SpeechRecognition || window.webkitSpeechRecognition)) {
+        BROWSER_STT = true; sessionStorage.setItem("bstt", "1"); toast("Server ovozni tanimadi — endi brauzer orqali taniymiz, qayta ayting");
+      } else toast(e.message);
+    }
     btn.innerHTML = ic("mic", 28);
   };
   mr.start(); rec = mr; btn.classList.add("rec"); btn.innerHTML = ic("stop", 26);

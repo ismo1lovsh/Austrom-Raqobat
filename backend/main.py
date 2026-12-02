@@ -69,6 +69,7 @@ async def stt(audio: UploadFile = File(...), lang: str = Form("uz")):
     if not voice.enabled():
         raise HTTPException(503, "Ovoz xizmati sozlanmagan")
     data = await audio.read()
+    (config.UPLOADS / "oxirgi_ovoz.wav").write_bytes(data)  # tekshirish uchun: data/uploads/oxirgi_ovoz.wav
     try:
         return {"text": voice.stt(data, audio.filename, audio.content_type, lang)}
     except Exception as e:
