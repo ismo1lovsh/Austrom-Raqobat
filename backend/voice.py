@@ -50,7 +50,8 @@ def stt(audio: bytes, filename: str, ctype: str, lang: str = "uz") -> str:
         if d.get("status") == "completed":
             return (d.get("transcript") or "").strip()
         if d.get("status") == "failed":
-            raise RuntimeError("STT xatosi")
+            print("VoiceLab STT javobi:", d)
+            raise RuntimeError("VoiceLab transkripsiyani bajara olmadi: " + str(d.get("error") or d.get("message") or d.get("detail") or d)[:200])
         time.sleep(float(g.headers.get("Retry-After", 1)))
     raise RuntimeError("STT vaqti tugadi")
 
