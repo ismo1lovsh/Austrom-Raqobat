@@ -228,8 +228,10 @@ def biz_reply(bid: int, cid: int, body: dict):
 
 # ================================================================ Qo'mita paneli
 @app.get("/api/panel/complaints")
-def panel_list(organ: str = "", tur: str = "", jiddiylik: str = "", tuman: str = "", status: str = "", q: str = "", limit: int = 200):
+def panel_list(organ: str = "", tur: str = "", jiddiylik: str = "", tuman: str = "", status: str = "", q: str = "", business_id: int = 0, limit: int = 200):
     w, a = ["1=1"], []
+    if business_id:
+        w.append("business_id=?"); a.append(business_id)
     for k, v in (("organ", organ), ("tur", tur), ("jiddiylik", jiddiylik), ("tuman", tuman), ("status", status)):
         if v:
             w.append(f"{k}=?"); a.append(v)

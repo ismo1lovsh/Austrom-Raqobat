@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Donishmand Biznes — MChJ kabineti</title>
+<link rel="icon" href="assets/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Inter:wght@400;600;700&family=Lora:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+#app{max-width:1100px;padding-bottom:30px}
+.wrap{display:grid;grid-template-columns:380px 1fr;gap:16px;padding:16px}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}}
+.it{display:block;width:100%;text-align:left;margin-bottom:8px;cursor:pointer}
+.it.on{border-color:var(--blu);box-shadow:0 0 0 2px var(--blul)}
+.cd{font:700 14px 'DejaVu Sans Mono',monospace}
+.risk{display:flex;gap:10px;align-items:center}
+.dot{width:12px;height:12px;border-radius:50%}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="app">
+ <header id="hdr"><div class="brand"><div class="av sm" style="background:var(--blul);display:grid;place-items:center;color:var(--blu)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l2-5h14l2 5M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 13v8h14v-8"/></svg></div>
+  <div><b>Donishmand <i style="color:var(--blu)">Biznes</i></b><small>MChJ kabineti</small></div></div>
+  <select id="sel" style="max-width:300px"></select></header>
+ <div id="top" style="padding:16px 16px 0"></div>
+ <div class="wrap"><div id="list"></div><div id="det"></div></div>
+</div>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ST={yuborildi:["Yuborildi","t-gr"],boshqarmada:["Boshqarmada","t-blu"],organda:["Javob kutilmoqda","t-red"],mchj_javob:["Javob berildi","t-em"],hal_qilindi:["Hal qilindi","t-em"],rad_etildi:["Rad etildi","t-gr"]};
+const ORG={SES:"SES",SOLIQ:"Soliq",RAQOBAT:"Raqobat q.",OZSTANDART:"O'zstandart"};
+const SEV={past:"t-gr","o'rta":"t-sf",yuqori:"t-red"};
+let BID=+(localStorage.getItem("biz")||1),DATA=null,CUR=null,SEEN=new Set(JSON.parse(localStorage.getItem("seen")||"[]"));
+function toast(m){const e=$("#toast");e.textContent=m;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),3000)}
+const fmt=ts=>new Date(ts*1000).toLocaleString("uz-UZ",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+function left(c){const s=c.deadline-Date.now()/1000;if(s<=0)return'<span class="tag t-red">Muddat o\'tgan</span>';const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return`<span class="cd" style="color:${h<12?"#B4321C":"#2F6FB5"}">${h}:${String(m).padStart(2,"0")}</span>`}
+async function init(){
+  const all=await (await fetch("/api/businesses")).json();
+  $("#sel").innerHTML=all.map(b=>`<option value="${b.id}" ${b.id===BID?"selected":""}>${esc(b.nom)} · ${esc(b.tuman)}</option>`).join("");
+  $("#sel").onchange=e=>{BID=+e.target.value;localStorage.setItem("biz",BID);CUR=null;load()};
+  load();setInterval(load,15000);setInterval(()=>document.querySelectorAll("[data-cd]").forEach(e=>{const c=DATA.items.find(x=>x.id==e.dataset.cd);if(c)e.innerHTML=left(c)}),30000);
+}
+async function load(){
+  DATA=await (await fetch(`/api/biz/${BID}/inbox`)).json();
+  const r=DATA.risk,col={qizil:"#D9473A",sariq:"#E3A21A",yashil:"#2E9B62"}[r.rang];
+  const fresh=DATA.items.filter(c=>c.status==="organda"&&!SEEN.has(c.id));
+  if(fresh.length&&document.hidden===false&&DATA._shown)toast(`Yangi shikoyat: ${fresh.length} ta`);DATA._shown=1;
+  $("#top").innerHTML=`<div class="card" style="display:flex;gap:24px;flex-wrap:wrap;align-items:center">
+    <div><div class="h2">${esc(DATA.business.nom)}</div><div class="sm mut">STIR ${DATA.business.stir} · ${esc(DATA.business.manzil)} · <span class="tag t-gr">namuna</span></div></div>
+    <div class="risk" style="margin-left:auto"><span class="dot" style="background:${col}"></span><b>Reyting: ${{qizil:"Xavfli",sariq:"Kuzatuvda",yashil:"Yaxshi"}[r.rang]}</b></div>
+    <div><b>${r.soni}</b> <span class="sm mut">shikoyat / 30 kun</span></div><div><b style="color:var(--cor)">${DATA.items.filter(c=>c.status==="organda").length}</b> <span class="sm mut">javob kutmoqda</span></div>
+    <div class="sm mut" style="width:100%">Har bir shikoyatga ${DATA.javob_soat} soat ichida javob bering (ichki sozlama). Javob iste'molchiga va qo'mitaga ko'rinadi — o'z vaqtida javob reytingni yaxshilaydi.</div></div>`;
+  $("#list").innerHTML=DATA.items.map(c=>`<button class="card it ${CUR===c.id?"on":""}" data-id="${c.id}">
+    <div class="row" style="justify-content:space-between"><span class="tag ${ST[c.status][1]}">${ST[c.status][0]}</span>${c.status==="organda"?`<span data-cd="${c.id}">${left(c)}</span>`:`<span class="sm mut">${fmt(c.created)}</span>`}</div>
+    <div style="margin-top:8px;font-weight:600">${esc(c.text.slice(0,90))}${c.text.length>90?"…":""}</div>
+    <div class="row" style="margin-top:6px;flex-wrap:wrap">${(c.organlar||[]).map(o=>`<span class="tag t-gr">${ORG[o]}</span>`).join("")}<span class="tag ${SEV[c.jiddiylik]}">${c.jiddiylik}</span>${!SEEN.has(c.id)&&c.status==="organda"?'<span class="tag t-red">YANGI</span>':""}</div></button>`).join("")||'<div class="card mut">Shikoyat yo\'q</div>';
+  document.querySelectorAll(".it").forEach(b=>b.onclick=()=>{CUR=+b.dataset.id;SEEN.add(CUR);localStorage.setItem("seen",JSON.stringify([...SEEN]));load()});
+  det();
+}
+function det(){
+  const c=DATA.items.find(x=>x.id===CUR);
+  if(!c){$("#det").innerHTML='<div class="card mut" style="text-align:center;padding:40px">Chapdan shikoyatni tanlang</div>';return}
+  $("#det").innerHTML=`<div class="card"><div class="row" style="justify-content:space-between"><div class="h2">№ ${c.code}</div><span class="tag ${ST[c.status][1]}">${ST[c.status][0]}</span></div>
+   <p style="margin-top:10px">${esc(c.text)}</p>
+   <div class="row" style="margin-top:10px;flex-wrap:wrap">${(c.ai?.yo_nalish||[]).map(y=>`<span class="tag t-blu">${esc(y.qisqa)} · ${esc(y.sabab)}</span>`).join("")}<span class="tag ${SEV[c.jiddiylik]}">Jiddiylik: ${c.jiddiylik}</span></div>
+   ${(c.files||[]).length?`<div class="row" style="margin-top:10px">${c.files.map(f=>/\.(jpg|jpeg|png|webp)$/i.test(f)?`<a href="/api/uploads/${f}" target="_blank"><img src="/api/uploads/${f}" style="width:80px;height:80px;border-radius:12px;object-fit:cover"></a>`:`<a class="tag t-gr" href="/api/uploads/${f}" target="_blank">PDF</a>`).join("")}</div>`:""}
+   <div class="sm mut" style="margin-top:10px">Kelgan: ${fmt(c.created)} · Iste'molchi shaxsi qo'mita orqali himoyalangan</div></div>
+   ${c.talabnoma?`<details class="card right" style="margin-top:12px"><summary>Iste'molchi talabnomasi</summary><p style="white-space:pre-wrap;font-size:13.5px">${esc(c.talabnoma)}</p></details>`:""}
+   <div class="card" style="margin-top:12px">${c.biz_reply?`<span class="tag t-em">Sizning javobingiz</span><p style="margin-top:8px">${esc(c.biz_reply)}</p>`:`
+    <div class="stl">Javob</div>
+    <div class="quick">${["Mahsulot sotuvdan olindi, xaridorga pul qaytarildi.","Chek berildi, kassa xodimi bilan tushuntirish ishi olib borildi.","Tovar almashtirib berildi.","Kafolat bo'yicha bepul ta'mirlanadi."].map(q=>`<button class="tag t-gr qb">${q}</button>`).join("")}</div>
+    <textarea id="rep" rows="4" style="margin-top:10px" placeholder="Ko'rilgan chora va xaridorga javob…"></textarea>
+    <button class="btn" id="sendr" style="margin-top:10px;background:var(--blu)">Javob yuborish</button>`}</div>`;
+  document.querySelectorAll(".qb").forEach(b=>b.onclick=()=>$("#rep").value=b.textContent);
+  const s=$("#sendr");if(s)s.onclick=async()=>{const v=$("#rep").value.trim();if(!v)return toast("Javob yozing");
+    const r=await fetch(`/api/biz/${BID}/reply/${c.id}`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:v})});
+    if(r.ok){toast("Javob yuborildi — iste'molchi va qo'mita ko'radi");load()}else toast("Xato")};
+}
+init();
+</script>
+</body>
+</html>

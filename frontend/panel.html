@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raqobat qo'mitasi — monitoring paneli · Donishmand AI</title>
+<link rel="icon" href="assets/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Inter:wght@400;600;700&family=Lora:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+<style>
+body{background:var(--iv)}
+#pl{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+#side{background:#FAF6EE;border-right:1px solid var(--line);padding:22px 14px;position:sticky;top:0;height:100vh}
+#side .tb{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border-radius:12px;font:600 15px 'DM Sans',Inter,sans-serif;color:#5E665F;margin-bottom:6px;text-align:left}
+#side .tb.on{background:var(--em);color:#fff}#side .tb .n{margin-left:auto;font-size:12px;background:var(--cor);color:#fff;border-radius:9px;padding:1px 7px}
+#main{padding:24px 28px;min-width:0}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.kpi small{color:var(--mut);font-weight:600;font-size:13px}.kpi b{display:block;font:700 30px Lora;margin-top:4px}
+.g2{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-top:16px}
+.flt{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.flt select,.flt input{width:auto;padding:9px 12px;border-radius:12px}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+th{background:#FAF6EE;text-align:left;font:700 12.5px 'DM Sans',Inter,sans-serif;color:var(--mut);padding:10px 12px;text-transform:uppercase;letter-spacing:.04em}
+td{padding:10px 12px;border-top:1px solid #F1EBDF;font-size:14px;vertical-align:top}
+tr.r:hover{background:#FCFAF5;cursor:pointer}
+#drawer{position:fixed;top:0;right:0;width:520px;max-width:100%;height:100vh;background:#fff;box-shadow:-20px 0 60px rgba(0,0,0,.12);transform:translateX(105%);transition:.25s;z-index:50;overflow:auto;padding:22px}
+#drawer.on{transform:none}
+#pmap{height:calc(100vh - 150px);border-radius:18px;border:1px solid var(--line)}
+.al{display:flex;gap:14px;align-items:center}
+.cm{display:grid;gap:4px;font:600 12px 'DM Sans',Inter,sans-serif}
+.cm div{display:grid;place-items:center;border-radius:8px;min-height:38px}
+.hbar{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:13.5px}.hbar span:first-child{width:170px;flex:none}.hbar .bar{flex:1}
+</style>
+</head>
+<body>
+<div id="pl">
+ <aside id="side">
+  <div class="brand" style="margin:0 0 22px 6px"><div class="av sm"><img src="assets/bobo.jpg" alt=""></div><div><b>Monitoring</b><small>Raqobat qo'mitasi</small></div></div>
+  <button class="tb on" data-tab="home">Umumiy</button>
+  <button class="tb" data-tab="list">Murojaatlar</button>
+  <button class="tb" data-tab="map">Xarita</button>
+  <button class="tb" data-tab="alerts">Ogohlantirish <span class="n" id="an">0</span></button>
+  <button class="tb" data-tab="model">AI model</button>
+  <p class="sm mut" style="position:absolute;bottom:20px;left:18px;right:18px">Panel sintetik (namunaviy) ma'lumotlarda ishlaydi. AI faqat tavsiya beradi.</p>
+ </aside>
+ <main id="main"></main>
+</div>
+<div id="drawer"></div>
+<div id="toast"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>

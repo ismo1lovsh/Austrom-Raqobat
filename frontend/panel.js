@@ -1,0 +1,137 @@
+// Raqobat qo'mitasi monitoring paneli
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const get = p => fetch(p).then(r => r.json());
+const ORG = { SES: ["SES", "t-em", "#0B6E4F"], SOLIQ: ["Soliq", "t-blu", "#2F6FB5"], RAQOBAT: ["Raqobat q.", "t-sf", "#E39B2D"], OZSTANDART: ["O'zstandart", "t-vio", "#6B4FB3"] };
+const SEV = { past: "t-gr", "o'rta": "t-sf", yuqori: "t-red" };
+const ST = { yuborildi: "Yuborildi", boshqarmada: "Boshqarmada", organda: "O'rganilmoqda", mchj_javob: "MChJ javob berdi", hal_qilindi: "Hal qilindi", rad_etildi: "Rad etildi" };
+const RANG = { qizil: "#D9473A", sariq: "#E3A21A", yashil: "#2E9B62" };
+let TAX = null;
+const fmt = ts => new Date(ts * 1000).toLocaleString("uz-UZ", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+function toast(m) { const e = $("#toast"); e.textContent = m; e.classList.add("on"); setTimeout(() => e.classList.remove("on"), 3000); }
+
+document.querySelectorAll("#side .tb").forEach(b => b.onclick = () => go(b.dataset.tab));
+function go(tab) {
+  document.querySelectorAll("#side .tb").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  ({ home, list, map, alerts, model })[tab]();
+}
+
+async function home() {
+  const s = await get("/api/panel/stats");
+  $("#an").textContent = s.ogohlantirish;
+  const mx = Math.max(...s.kunlik, 1);
+  const tot = Object.values(s.organ).reduce((a, b) => a + b, 0);
+  const turs = Object.entries(s.tur).sort((a, b) => b[1] - a[1]);
+  const tm = Math.max(...turs.map(x => x[1]));
+  $("#main").innerHTML = `<div class="h1">Umumiy ko'rinish</div><p class="mut">Iste'molchi murojaatlari — avtomatik tasniflangan va yo'naltirilgan</p>
+  <div class="kpis" style="margin-top:16px">
+   <div class="card kpi"><small>Jami murojaat</small><b>${s.jami}</b></div><div class="card kpi"><small>Oxirgi 24 soat</small><b>${s.bugun}</b></div>
+   <div class="card kpi"><small>Javob berilgan / hal</small><b>${Math.round(100 * s.hal / Math.max(1, s.jami))}%</b></div>
+   <div class="card kpi"><small>Ochiq, yuqori jiddiylik</small><b style="color:var(--cor)">${s.yuqori}</b></div><div class="card kpi"><small>Ogohlantirish</small><b style="color:var(--cor)">${s.ogohlantirish}</b></div></div>
+  <div class="g2"><div class="card"><div class="h2">Kunlik murojaatlar (14 kun)</div>
+    <svg viewBox="0 0 700 220" style="width:100%;margin-top:10px">${s.kunlik.map((v, i) => `<rect x="${i * 50 + 6}" y="${200 - 180 * v / mx}" width="38" height="${180 * v / mx}" rx="6" fill="${i === 13 ? "#0B6E4F" : "#BFE3D0"}"/><text x="${i * 50 + 25}" y="${195 - 180 * v / mx}" text-anchor="middle" font-size="12" font-weight="700" fill="#1D2521">${v}</text>`).join("")}<line x1="0" y1="200" x2="700" y2="200" stroke="#E7DDCB"/></svg></div>
+   <div class="card"><div class="h2">Organlar bo'yicha</div>${Object.entries(s.organ).map(([o, v]) => `<div class="hbar"><span><span class="tag ${ORG[o][1]}">${ORG[o][0]}</span></span><div class="bar"><i style="width:${100 * v / tot}%;background:${ORG[o][2]}"></i></div><b>${v}</b></div>`).join("")}
+    <div class="h2" style="margin-top:18px">Tumanlar</div>${Object.entries(s.tuman).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `<div class="hbar"><span>${esc(k)}</span><div class="bar"><i style="width:${100 * v / Math.max(...Object.values(s.tuman))}%"></i></div><b>${v}</b></div>`).join("")}</div></div>
+  <div class="card" style="margin-top:16px"><div class="h2">Muammo turlari</div><div style="columns:2;margin-top:6px">${turs.map(([k, v]) => `<div class="hbar"><span>${esc(TAX.turlar[k] || k)}</span><div class="bar"><i style="width:${100 * v / tm}%;background:#E39B2D"></i></div><b>${v}</b></div>`).join("")}</div></div>`;
+}
+
+let F = { organ: "", tur: "", jiddiylik: "", tuman: "", status: "", q: "", business_id: "" };
+async function list() {
+  const sel = (k, opts) => `<select data-k="${k}"><option value="">${{ organ: "Organ", tur: "Tur", jiddiylik: "Jiddiylik", tuman: "Tuman", status: "Holat" }[k]}: barchasi</option>${opts.map(([v, l]) => `<option value="${esc(v)}" ${F[k] === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+  $("#main").innerHTML = `<div class="h1">Murojaatlar</div><div class="flt">${sel("organ", Object.keys(ORG).map(o => [o, ORG[o][0]]))}${sel("tur", Object.entries(TAX.turlar))}${sel("jiddiylik", [["yuqori", "yuqori"], ["o'rta", "o'rta"], ["past", "past"]])}${sel("tuman", TAX.tumanlar.map(x => [x, x]))}${sel("status", Object.entries(ST))}
+    <input type="text" placeholder="Matn bo'yicha qidirish" data-k="q" value="${esc(F.q)}" style="flex:1;min-width:200px">${F.business_id ? `<button class="tag t-red" id="clrb">MChJ filtri ✕</button>` : ""}</div><div id="tb"></div>`;
+  document.querySelectorAll(".flt [data-k]").forEach(e => e.onchange = () => { F[e.dataset.k] = e.value; rows(); });
+  if ($("#clrb")) $("#clrb").onclick = () => { F.business_id = ""; list(); };
+  rows();
+}
+async function rows() {
+  const qs = new URLSearchParams(F).toString();
+  const items = await get("/api/panel/complaints?" + qs);
+  $("#tb").innerHTML = `<div class="sm mut" style="margin-bottom:8px">${items.length} ta natija</div><table><tr><th>№ / vaqt</th><th>Murojaat</th><th>AI yo'naltirish</th><th>Jiddiylik</th><th>MChJ / tuman</th><th>Holat</th></tr>
+   ${items.map(c => `<tr class="r" data-id="${c.id}"><td><b>${c.code}</b><br><span class="sm mut">${fmt(c.created)}</span></td>
+    <td style="max-width:420px">${esc(c.text.slice(0, 140))}${c.text.length > 140 ? "…" : ""}<br><span class="sm mut">${esc(TAX.turlar[c.tur])}${c.demo ? " · namuna" : ""}</span></td>
+    <td>${(c.organlar || []).map(o => `<span class="tag ${ORG[o][1]}">${ORG[o][0]}</span>`).join(" ")}<br><span class="sm mut">ishonch ${Math.round(c.ishonch * 100)}%${c.decision ? " · ✓ inspektor" : ""}</span></td>
+    <td><span class="tag ${SEV[c.jiddiylik]}">${c.jiddiylik}</span></td><td>${esc(c.business?.nom || "—")}<br><span class="sm mut">${esc(c.tuman || "")}</span></td><td>${ST[c.status]}</td></tr>`).join("")}</table>`;
+  document.querySelectorAll("tr.r").forEach(r => r.onclick = () => drawer(+r.dataset.id, items.find(x => x.id === +r.dataset.id)));
+}
+function drawer(id, c) {
+  const a = c.ai || {};
+  const pr = (a.ehtimollar?.organ || []).map(([o, p]) => `<div class="hbar"><span><span class="tag ${ORG[o][1]}">${ORG[o][0]}</span></span><div class="bar"><i style="width:${p * 100}%;background:${ORG[o][2]}"></i></div><b>${Math.round(p * 100)}%</b></div>`).join("");
+  $("#drawer").innerHTML = `<div class="row" style="justify-content:space-between"><div class="h2">№ ${c.code}</div><button class="tag t-gr" id="cls">Yopish ✕</button></div>
+   <p style="margin-top:12px">${esc(c.text)}</p>
+   <div class="row" style="margin-top:10px;flex-wrap:wrap"><span class="tag t-gr">${esc(TAX.turlar[c.tur])}</span><span class="tag ${SEV[c.jiddiylik]}">${c.jiddiylik}</span><span class="tag t-gr">${esc(c.business?.nom || "")}</span></div>
+   ${(c.files || []).length ? `<div class="row" style="margin-top:10px">${c.files.map(f => `<a href="/api/uploads/${f}" target="_blank" class="tag t-blu">Dalil</a>`).join("")}</div>` : ""}
+   <div class="card" style="margin-top:14px;border:2px solid var(--sf)"><span class="tag t-sf">AI TAVSIYASI</span>
+    ${(a.yo_nalish || []).map(y => `<div style="margin-top:8px"><b>${esc(y.nomi)}</b> <span class="sm mut">— ${esc(y.sabab)}</span></div>`).join("")}
+    <div class="sm mut" style="margin-top:10px">Organ ehtimollari (model):</div>${pr}
+    ${a.kalit_sozlar?.length ? `<div class="sm mut" style="margin-top:6px">Asos: ${a.kalit_sozlar.map(k => `<span class="tag t-gr">${esc(k)}</span>`).join(" ")}</div>` : ""}
+    ${a.inson_tekshiruvi ? `<div class="tag t-red" style="margin-top:8px">Past ishonch — inson tekshiruvi tavsiya etiladi</div>` : ""}</div>
+   <div class="card" style="margin-top:12px"><div class="stl">Inspektor qarori</div>
+    <div class="row" style="margin-top:10px;flex-wrap:wrap">${Object.keys(ORG).map(o => `<button class="tag ${o === c.organ ? ORG[o][1] : "t-gr"} og" data-o="${o}" style="padding:8px 12px">${ORG[o][0]}</button>`).join("")}</div>
+    <textarea id="izoh" rows="2" placeholder="Izoh (ixtiyoriy)" style="margin-top:10px"></textarea>
+    <div class="grid2" style="margin-top:10px"><button class="btn" id="ok">Tasdiqlash</button><button class="btn sec" id="close">Tasdiqlash va yopish</button></div>
+    ${c.decision ? `<div class="sm mut" style="margin-top:8px">Oldingi qaror: ${esc(c.decision.amal)} (${ORG[c.decision.organ]?.[0]})</div>` : ""}</div>
+   <div class="stl" style="margin-top:16px">Tarix</div>${(c.events || []).map(e => `<div class="kv"><span>${ST[e.status]}<br><span class="sm mut">${esc(e.matn)}</span></span><span class="sm mut">${fmt(e.t)}</span></div>`).join("")}
+   ${c.biz_reply ? `<div class="card" style="margin-top:10px"><span class="tag t-em">MChJ javobi</span><p style="margin-top:6px">${esc(c.biz_reply)}</p></div>` : ""}`;
+  $("#drawer").classList.add("on");
+  let organ = c.organ;
+  document.querySelectorAll(".og").forEach(b => b.onclick = () => { organ = b.dataset.o; document.querySelectorAll(".og").forEach(x => x.className = `tag ${x.dataset.o === organ ? ORG[organ][1] : "t-gr"} og`); });
+  const send = async yopish => { await fetch(`/api/panel/decision/${id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ organ, yopish, izoh: $("#izoh").value }) }); toast("Qaror saqlandi"); $("#drawer").classList.remove("on"); rows(); };
+  $("#ok").onclick = () => send(false); $("#close").onclick = () => send(true); $("#cls").onclick = () => $("#drawer").classList.remove("on");
+}
+
+let LMAP = null;
+async function map() {
+  const bs = await get("/api/panel/map");
+  const cnt = r => bs.filter(b => b.rang === r).length;
+  $("#main").innerHTML = `<div class="row" style="justify-content:space-between"><div class="h1">MChJlar xaritasi</div>
+   <div class="row"><span class="tag" style="background:#FBE0DA;color:#B4321C">● Xavfli ${cnt("qizil")}</span><span class="tag t-sf">● Kuzatuvda ${cnt("sariq")}</span><span class="tag t-em">● Yaxshi ${cnt("yashil")}</span></div></div>
+   <div id="pmap" style="margin-top:12px"></div>`;
+  const pop = b => `<b>${esc(b.nom)}</b><br>${esc(b.tuman)} · STIR ${b.stir} (namuna)<br>30 kun: ${b.soni} ta · 24 soat: ${b.soni_24} · ball ${b.ball}`;
+  if (window.L) {
+    LMAP = L.map("pmap").setView([41.30, 69.26], 12);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(LMAP);
+    bs.forEach(b => L.circleMarker([b.lat, b.lng], { radius: 6 + Math.min(10, b.soni / 2), color: "#fff", weight: 2, fillColor: RANG[b.rang], fillOpacity: .9 }).bindPopup(pop(b)).addTo(LMAP));
+  } else {
+    // xarita kutubxonasi yuklanmasa — sodda SVG ko'rinish
+    const x = v => (v - 69.13) / (69.39 - 69.13) * 1000, y = v => (41.39 - v) / (41.39 - 41.18) * 700;
+    $("#pmap").innerHTML = `<svg viewBox="0 0 1000 700" style="width:100%;height:100%;background:#F4EFE4;border-radius:18px">${bs.map(b => `<circle cx="${x(b.lng)}" cy="${y(b.lat)}" r="${6 + Math.min(10, b.soni / 2)}" fill="${RANG[b.rang]}" stroke="#fff" stroke-width="2"><title>${esc(b.nom)} — ${b.soni} ta</title></circle>`).join("")}</svg>`;
+  }
+}
+
+async function alerts() {
+  const al = await get("/api/panel/alerts");
+  $("#an").textContent = al.length;
+  $("#main").innerHTML = `<div class="h1">Ogohlantirishlar</div><p class="mut">Qoidalar: 24 soatda ≥4 shikoyat · 7 kunda ≥3 yuqori jiddiylik · ≥3 javobsiz murojaat</p>` +
+    al.map(a => `<div class="card al" style="margin-top:10px;border-left:6px solid ${a.daraja === "yuqori" ? "#D9473A" : "#E3A21A"}">
+     <div style="flex:1"><b>${esc(a.matn)}</b><div class="sm mut">${esc(a.business.tuman)} · ${esc(a.business.soha)} · 30 kunda ${a.stat.soni} ta, xavf balli ${a.stat.ball}</div></div>
+     <span class="tag ${a.daraja === "yuqori" ? "t-red" : "t-sf"}">${a.daraja}</span><button class="btn" style="width:auto;padding:10px 16px" data-b="${a.business.id}">Murojaatlar</button></div>`).join("");
+  document.querySelectorAll("[data-b]").forEach(b => b.onclick = () => { F = { organ: "", tur: "", jiddiylik: "", tuman: "", status: "", q: "", business_id: b.dataset.b }; go("list"); });
+}
+
+async function model() {
+  const m = await get("/api/panel/model");
+  const nm = { organ: "Organ (yo'naltirish)", tur: "Muammo turi", jiddiylik: "Jiddiylik" };
+  const cm = t => { const T = m.tasks[t], n = T.labels.length, mx = Math.max(...T.confusion.flat());
+    const lab = l => t === "organ" ? ORG[l][0] : t === "tur" ? (TAX.turlar[l] || l).split(" ")[0] : l;
+    return `<div class="cm" style="grid-template-columns:110px repeat(${n},1fr)"><div></div>${T.labels.map(l => `<div style="min-height:24px;color:var(--mut)">${esc(lab(l))}</div>`).join("")}
+     ${T.confusion.map((r, i) => `<div style="justify-content:start;color:var(--mut)">${esc(lab(T.labels[i]))}</div>` + r.map((v, j) => `<div style="background:${i === j ? `rgba(11,110,79,${.15 + .85 * v / mx})` : v ? `rgba(217,87,63,${.15 + .6 * v / mx})` : "#F6F2EA"};color:${v / mx > .5 ? "#fff" : "#1D2521"}">${v}</div>`).join("")).join("")}</div>`; };
+  $("#main").innerHTML = `<div class="h1">AI model</div><p class="mut">${esc(m.method)} · o'qitish: ${m.n_train} · test: ${m.n_test} (sintetik ma'lumotlar) · ${esc(m.trained_at)}</p>
+   <div class="kpis" style="grid-template-columns:repeat(3,1fr);margin-top:14px">${Object.keys(nm).map(t => `<div class="card kpi"><small>${nm[t]}</small><b>${(m.tasks[t].accuracy * 100).toFixed(1)}%</b><span class="sm mut">aniqlik · macro-F1 ${(m.tasks[t].f1_macro * 100).toFixed(1)}%</span></div>`).join("")}</div>
+   <div class="g2"><div class="card"><div class="h2">Xatolar matritsasi — organ</div><p class="sm mut">Qator — haqiqiy, ustun — model tavsiyasi (test to'plami)</p><div style="margin-top:10px">${cm("organ")}</div>
+     <div class="h2" style="margin-top:20px">Jiddiylik</div><div style="margin-top:10px">${cm("jiddiylik")}</div></div>
+    <div class="card"><div class="h2">Jonli sinov</div><p class="sm mut">Murojaat matnini kiriting — model qanday yo'naltirishini ko'ring</p>
+     <textarea id="lt" rows="4" style="margin-top:10px">Kecha supermarketdan kolbasa oldim, muddati o'tgan ekan, chek ham berishmadi</textarea><button class="btn" id="lb" style="margin-top:10px">Tasniflash</button><div id="lr"></div>
+     <div class="h2" style="margin-top:20px">Ishlash tamoyili</div>
+     <ol class="sm" style="margin:8px 0 0 18px;line-height:1.7"><li>Matn normallashtiriladi (kirill → lotin, apostroflar)</li><li>TF-IDF: so'z va belgi n-gramlari (imlo xatolariga chidamli)</li><li>Logistic Regression: organ, tur, jiddiylik ehtimollari</li><li>Qo'shimcha qoidalar: ikkinchi muammo (masalan, chek yo'q → Soliq)</li><li>OCR dalili: yorliqdagi muddat kod bilan solishtiriladi</li><li>Ishonch &lt; 60% → inson tekshiruvi; yakuniy qaror — inspektorda</li></ol></div></div>
+   <div class="card" style="margin-top:16px"><div class="h2">Muammo turi — sinflar bo'yicha F1</div><div style="columns:2;margin-top:8px">${Object.entries(m.tasks.tur.per_class).map(([k, v]) => `<div class="hbar"><span>${esc(TAX.turlar[k] || k)}</span><div class="bar"><i style="width:${v.f1 * 100}%"></i></div><b>${(v.f1 * 100).toFixed(0)}%</b></div>`).join("")}</div></div>`;
+  $("#lb").onclick = async () => {
+    const r = await fetch("/api/classify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: $("#lt").value }) }).then(r => r.json());
+    $("#lr").innerHTML = `<div style="margin-top:12px">${r.yo_nalish.map(y => `<div class="route" style="padding:10px"><span class="tag ${ORG[y.organ][1]}">${ORG[y.organ][0]}</span><span>${esc(y.sabab)}</span></div>`).join("")}
+     <div class="sm" style="margin-top:8px">Tur: <b>${esc(r.tur_nomi)}</b> · jiddiylik: <span class="tag ${SEV[r.jiddiylik]}">${r.jiddiylik}</span> · ishonch ${Math.round(r.ishonch * 100)}%</div>
+     ${r.ehtimollar.organ.map(([o, p]) => `<div class="hbar"><span><span class="tag ${ORG[o][1]}">${ORG[o][0]}</span></span><div class="bar"><i style="width:${p * 100}%;background:${ORG[o][2]}"></i></div><b>${Math.round(p * 100)}%</b></div>`).join("")}
+     <div class="sm mut">Asos: ${r.kalit_sozlar.map(k => `<span class="tag t-gr">${esc(k)}</span>`).join(" ")}</div></div>`;
+  };
+}
+
+(async () => { TAX = await get("/api/taxonomy"); home(); get("/api/panel/alerts").then(a => $("#an").textContent = a.length); })();

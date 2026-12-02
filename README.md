@@ -1,0 +1,94 @@
+# Donishmand AI — iste'molchilar uchun ovozli huquqiy maslahatchi va murojaatlarni avtomatik yo'naltirish tizimi
+
+**Raqobat qo'mitasi hakatoni · Track 02 — AI for Consumer Protection · AI-1 + AI-2**
+Jamoa: **Austrom** (Bojxona qo'mitasi Bojxona instituti)
+
+> Kod hakaton davomida (2–4 dekabr 2026) yozilgan. Barcha ma'lumotlar **sintetik**: MChJ nomlari, STIR raqamlari (`999…`), murojaatlar to'qima va haqiqiy shaxs yoki korxonaga tegishli emas.
+
+## Muammo
+
+Bugun iste'molchi qo'mitaga o'zi keladi. Murojaat rasmiylashtiriladi, hududga yuboriladi, xodimlar o'rganadi, javob yozadi, keyin javob iste'molchiga qaytadi. Bu haftalab vaqt oladi, ko'pchilik esa umuman murojaat qilmaydi. Bundan tashqari, muammolarning bir qismi boshqa idoralar vakolatiga kiradi:
+- muddati o'tgan mahsulot → SES;
+- chek berilmagani → Soliq.
+
+## Yechim — 3 ta interfeys
+
+| Kim uchun | Manzil | Imkoniyatlar |
+|---|---|---|
+| **Iste'molchi** (mobil PWA) | `/` | Donishmand bobo bilan ovozli suhbat · 4 qadamli murojaat (matn/ovoz → rasm/chek/PDF → geolokatsiya bo'yicha MChJ → AI natija) · avtomatik talabnoma · holat kuzatish · huquq va majburiyatlar · 4 til (o'zbek lotin/kirill, rus, ingliz) |
+| **MChJ** (kabinet) | `/biz` | Yangi shikoyat bildirishnomasi · javob muddati sanog'i · javob yuborish · o'z reytingi |
+| **Raqobat qo'mitasi** (panel) | `/panel` | KPI va grafiklar · filtrlangan murojaatlar · AI tavsiyasini tasdiqlash yoki o'zgartirish · MChJ xaritasi (🔴🟡🟢) · ogohlantirishlar · AI model metrikalari va jonli sinov |
+
+## AI qismi
+
+1. **Sintetik dataset**: `data/gen_dataset.py`.
+   - 1800 ta belgilangan murojaat: 12 tur, 4 organ, 3 jiddiylik.
+   - Shovqin qo'shilgan: kichik harf, apostrofsiz yozuv, imlo xatolari, ikkinchi muammo.
+   - 90 ta namunaviy MChJ, Toshkent tumanlari koordinatalari bilan.
+2. **O'zimiz o'qitgan ML model**: `ml/train.py`.
+   - TF-IDF (so'z 1–2 gram + belgi 2–5 gram) va Logistic Regression.
+   - Uchta vazifa: organ, tur, jiddiylik.
+3. **Gibrid yo'naltirish**: `backend/ai.py`.
+   - Model asosiy organni beradi.
+   - Qoidalar ikkinchi muammoni topadi (masalan, «chek bermadi» → Soliq).
+   - OCR dalili qo'shiladi: yorliqdagi yaroqlilik muddati bugungi sana bilan **kodda** solishtiriladi.
+4. **LLM (Claude)**:
+   - chek, yorliq va kafolat talonini o'qish (rasm yoki PDF → JSON);
+   - Donishmand bobo javoblari (bilim bazasidan TF-IDF qidiruv natijalariga tayanadi).
+5. **Ovoz**: VoiceLab STT/TTS. Bobo videosi gapirganda o'zgaradi.
+6. **Xavf balli va ogohlantirishlar**: `backend/db.py`.
+   - Jiddiylik bo'yicha vaznli ball va javobsiz murojaatlar.
+   - Ogohlantirish qoidalari: 24 soatda ≥4 shikoyat, 7 kunda ≥3 yuqori jiddiylik, ≥3 javobsiz murojaat.
+7. **Inson nazorati**:
+   - AI faqat tavsiya beradi.
+   - Ishonch 60% dan past bo'lsa, «inson tekshiruvi» belgisi qo'yiladi.
+   - Yakuniy qarorni inspektor tasdiqlaydi.
+
+### Natijalar (sintetik test to'plami, 360 ta)
+
+| Vazifa | Aniqlik | Macro-F1 |
+|---|---|---|
+| Organ (yo'naltirish) | 95.3% | 94.5% |
+| Muammo turi | 94.2% | 94.2% |
+| Jiddiylik | 69.7% | 71.3% |
+
+Jiddiylik bo'yicha natija pastroq, chunki ma'lumotda jiddiylik matndan har doim ham aniq ko'rinmaydi. Real ma'lumotlarda qayta o'qitish kerak bo'ladi.
+
+## Ishga tushirish
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env    # ANTHROPIC_API_KEY, VOICELAB_API_KEY (ixtiyoriy)
+uvicorn main:app --app-dir backend --reload
+```
+
+Kalitlarsiz ham ishlaydi:
+- tasniflash va yo'naltirish to'liq ishlaydi;
+- OCR o'rniga sana qo'lda kiritiladi;
+- bobo bilim bazasidan javob beradi.
+
+Model fayli bo'lmasa, birinchi ishga tushishda dataset yaratiladi va model avtomatik o'qitiladi.
+
+**Render.com**:
+- Build: `pip install -r requirements.txt`
+- Start: `uvicorn main:app --app-dir backend --host 0.0.0.0 --port $PORT`
+- Env: `PYTHON_VERSION=3.11.9`, kalitlar.
+
+## Tuzilma
+
+```
+backend/   main.py (API) · ai.py (model + qoidalar) · db.py (SQLite, xavf, ogohlantirish) · llm.py (OCR, suhbat)
+           knowledge.py (huquqlar qidiruvi, talabnoma) · voice.py (VoiceLab) · textnorm.py (kirill/lotin)
+data/      gen_dataset.py · complaints_synth.csv · businesses.json · huquqlar.json · taxonomy.json
+ml/        train.py · model.joblib · metrics.json
+frontend/  index.html + app.js (iste'molchi) · biz.html (MChJ) · panel.html + panel.js (qo'mita) · i18n.js
+```
+
+## Cheklovlar va keyingi qadamlar
+
+- Huquqlar bo'limidagi matn umumiy tavsif. Rasmiy qonun matni modda raqamlari bilan qo'shiladi.
+- Real murojaatlar asosida qayta o'qitish rejalashtirilgan; transformer (BERT) modeli bilan solishtirish ham.
+- Kelgusida:
+  - qo'mita va MChJ kabinetiga rasmiy autentifikatsiya;
+  - SES va Soliq tizimlari bilan API integratsiyasi;
+  - elektron xat orqali MChJga xabar yuborish.
