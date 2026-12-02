@@ -59,9 +59,9 @@ async function login() {
   const s = await api("/api/auth/oneid/start");
   if (s.url) { location.href = s.url; return; }
   ME = await api("/api/auth/oneid/demo", { method: "POST" }); USER_ID = ME.id; localStorage.setItem("uid", USER_ID); await loadMe();
-  toast("OneID: " + ME.fio);
+  toast("OneID: " + ME.fio); syncChats();
 }
-function logout() { USER_ID = ""; ME = null; localStorage.removeItem("uid"); route(); }
+function logout() { USER_ID = ""; ME = null; localStorage.removeItem("uid"); CHATS = CHATS.filter(c => !c.remote); route(); }
 const PLAN_ORDER = ["standart", "pro", "premium"];
 const hasPlan = p => ME && PLAN_ORDER.indexOf(ME.plan) >= PLAN_ORDER.indexOf(p);
 
@@ -189,19 +189,45 @@ const saveChat = () => {
   c.title = (clean.find(m => m.role === "user") || {}).content?.slice(0, 60) || "Suhbat";
   CHATS.sort((a, b) => b.updated - a.updated); CHATS = CHATS.slice(0, 40);
   try { localStorage.setItem("chats", JSON.stringify(CHATS)); } catch (e) { CHATS = CHATS.slice(0, 15); localStorage.setItem("chats", JSON.stringify(CHATS)); }
+  pushChat(c);
 };
+// OneID bilan kirgan bo'lsa — serverga ham (istalgan qurilmadan ko'rinadi)
+let pushT = {};
+function pushChat(c) {
+  if (!ME || !c) return;
+  clearTimeout(pushT[c.id]);
+  pushT[c.id] = setTimeout(() => api("/api/chats/" + c.id, { method: "PUT", json: { title: c.title, messages: c.messages, created: c.created, updated: c.updated } }).catch(() => { }), 600);
+}
+async function syncChats() {
+  if (!ME) return;
+  try {
+    const srv = await api("/api/chats");
+    const ids = new Set(srv.map(x => x.id));
+    CHATS.filter(c => !ids.has(c.id) && (c.messages || []).length).forEach(pushChat);   // qurilmadagilarni yuklash
+    srv.forEach(x => { const l = CHATS.find(c => c.id === x.id);
+      if (!l) CHATS.push({ id: x.id, title: x.title, created: x.created, updated: x.updated, soni: x.soni, remote: true });
+      else if (x.updated > (l.updated || 0)) Object.assign(l, { title: x.title, updated: x.updated, soni: x.soni, remote: true }); });
+    CHATS.sort((a, b) => b.updated - a.updated);
+  } catch (e) { }
+}
 function newChat() { saveChat(); CHAT = []; CHAT_ID = null; localStorage.removeItem("chat_id"); stopSpeak(); }
-function openChat(id) { const c = CHATS.find(x => x.id === id); if (!c) return; CHAT = c.messages || []; CHAT_ID = id; localStorage.setItem("chat_id", id); }
-function historyPanel() {
+async function openChat(id) {
+  const c = CHATS.find(x => x.id === id); if (!c) return;
+  if (c.remote && ME) { try { const r = await api("/api/chats/" + id); c.messages = r.messages; c.remote = false; } catch (e) { } }
+  CHAT = c.messages || []; CHAT_ID = id; localStorage.setItem("chat_id", id);
+}
+async function historyPanel() {
+  await syncChats();
   const d = document.createElement("div"); d.className = "hist";
   const draw = () => { d.innerHTML = `<div class="hp"><div class="row" style="justify-content:space-between"><b class="L" style="font-size:19px">${t("history")}</b><button class="ib" id="hx">✕</button></div>
     <button class="btn" id="hn" style="margin-top:12px">${ic("plus", 18)} ${t("new_chat")}</button>
-    <div style="margin-top:10px">${CHATS.length ? CHATS.map(c => `<div class="hi ${c.id === CHAT_ID ? "on" : ""}" data-id="${c.id}"><div style="flex:1;min-width:0"><b>${esc(c.title)}</b><div class="sm mut">${new Date(c.updated).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} · ${(c.messages || []).length} ${t("msgs")}</div></div><button class="tag t-gr" data-del="${c.id}">✕</button></div>`).join("")
+    <div class="sm mut" style="margin-top:8px">${ME ? "☁ " + t("hist_cloud") : t("hist_local")}</div>
+    <div style="margin-top:10px">${CHATS.length ? CHATS.map(c => `<div class="hi ${c.id === CHAT_ID ? "on" : ""}" data-id="${c.id}"><div style="flex:1;min-width:0"><b>${esc(c.title)}</b><div class="sm mut">${new Date(c.updated).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} · ${c.messages ? c.messages.length : (c.soni || 0)} ${t("msgs")}${c.remote ? " · ☁" : ""}</div></div><button class="tag t-gr" data-del="${c.id}">✕</button></div>`).join("")
       : `<p class="mut" style="text-align:center;margin-top:20px">${t("no_history")}</p>`}</div></div>`;
     d.querySelector("#hx").onclick = () => d.remove();
     d.querySelector("#hn").onclick = () => { newChat(); d.remove(); chatPage(); };
-    d.querySelectorAll(".hi").forEach(x => x.onclick = e => { if (e.target.dataset.del) return; openChat(x.dataset.id); d.remove(); chatPage(); });
-    d.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { CHATS = CHATS.filter(c => c.id !== b.dataset.del); localStorage.setItem("chats", JSON.stringify(CHATS)); if (b.dataset.del === CHAT_ID) { CHAT = []; CHAT_ID = null; localStorage.removeItem("chat_id"); } draw(); });
+    d.querySelectorAll(".hi").forEach(x => x.onclick = async e => { if (e.target.dataset.del) return; await openChat(x.dataset.id); d.remove(); chatPage(); });
+    d.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { if (ME) api("/api/chats/" + b.dataset.del, { method: "DELETE" }).catch(() => { }); CHATS = CHATS.filter(c => c.id !== b.dataset.del); localStorage.setItem("chats", JSON.stringify(CHATS)); if (b.dataset.del === CHAT_ID) { CHAT = []; CHAT_ID = null; localStorage.removeItem("chat_id"); } draw(); });
   };
   d.onclick = e => { if (e.target === d) d.remove(); };
   draw(); document.body.appendChild(d);

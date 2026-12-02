@@ -117,6 +117,8 @@ const T = {
   cam_none: ["Kamera ochilmadi — rasmni tanlang", "Камера недоступна — выберите фото", "Camera unavailable — choose a photo"], from_gallery: ["Galereyadan", "Из галереи", "From gallery"],
   history: ["Suhbatlar tarixi", "История чатов", "Chat history"], new_chat: ["Yangi suhbat", "Новый чат", "New chat"],
   msgs: ["xabar", "сообщ.", "messages"], no_history: ["Hali suhbat yo'q", "Пока нет чатов", "No chats yet"],
+  hist_cloud: ["OneID hisobingizda saqlanadi — istalgan qurilmadan ko'rinadi", "Сохраняется в аккаунте OneID — доступно с любого устройства", "Saved to your OneID account — available on any device"],
+  hist_local: ["Faqat shu qurilmada saqlanadi. OneID bilan kirsangiz, hamma qurilmada ko'rinadi.", "Хранится только на этом устройстве. Войдите через OneID — будет на всех устройствах.", "Stored on this device only. Sign in with OneID to see it everywhere."],
   biz_answer: ["Sotuvchi javobi", "Ответ продавца", "Seller's reply"], timeline: ["Holat", "Статус", "Status"],
   rights_t: ["Iste'molchi huquqlari", "Права потребителя", "Consumer rights"], duties_t: ["Iste'molchi majburiyatlari", "Обязанности потребителя", "Consumer duties"],
   search: ["Qidirish…", "Поиск…", "Search…"],

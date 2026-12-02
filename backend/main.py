@@ -167,6 +167,52 @@ def need(req, amal, min_plan=None):
     return u
 
 
+# ---- suhbatlar tarixi (OneID foydalanuvchisi uchun serverda — istalgan qurilmadan)
+def _need_user(req):
+    u = uid(req)
+    if not u or not db.user_get(u):
+        raise HTTPException(401, "OneID orqali kiring")
+    return u
+
+
+@app.get("/api/chats")
+def chats_list(req: Request):
+    u = _need_user(req)
+    with db.con() as c:
+        rows = c.execute("SELECT id,title,created,updated,messages FROM chats WHERE user_id=? ORDER BY updated DESC LIMIT 100", (u,)).fetchall()
+    return [{"id": r["id"], "title": r["title"], "created": r["created"], "updated": r["updated"], "soni": len(json.loads(r["messages"] or "[]"))} for r in rows]
+
+
+@app.get("/api/chats/{chat_id}")
+def chat_get(chat_id: str, req: Request):
+    u = _need_user(req)
+    with db.con() as c:
+        r = c.execute("SELECT * FROM chats WHERE user_id=? AND id=?", (u, chat_id)).fetchone()
+    if not r:
+        raise HTTPException(404)
+    return {"id": r["id"], "title": r["title"], "created": r["created"], "updated": r["updated"], "messages": json.loads(r["messages"] or "[]")}
+
+
+@app.put("/api/chats/{chat_id}")
+def chat_put(chat_id: str, body: dict, req: Request):
+    u = _need_user(req)
+    msgs = (body.get("messages") or [])[-80:]
+    now = body.get("updated") or time.time() * 1000
+    with db.con() as c:
+        c.execute("""INSERT INTO chats(id,user_id,title,messages,created,updated) VALUES(?,?,?,?,?,?)
+                     ON CONFLICT(user_id,id) DO UPDATE SET title=excluded.title, messages=excluded.messages, updated=excluded.updated""",
+                  (chat_id[:40], u, (body.get("title") or "Suhbat")[:80], json.dumps(msgs, ensure_ascii=False), body.get("created") or now, now))
+    return {"ok": True}
+
+
+@app.delete("/api/chats/{chat_id}")
+def chat_del(chat_id: str, req: Request):
+    u = _need_user(req)
+    with db.con() as c:
+        c.execute("DELETE FROM chats WHERE user_id=? AND id=?", (u, chat_id))
+    return {"ok": True}
+
+
 # ================================================================ ovoz va suhbat
 @app.post("/api/stt")
 async def stt(audio: UploadFile = File(...), lang: str = Form("uz")):

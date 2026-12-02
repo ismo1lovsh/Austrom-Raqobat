@@ -23,6 +23,9 @@ CREATE TABLE IF NOT EXISTS complaints(
   biz_reply TEXT, biz_reply_at REAL, decision TEXT, demo INTEGER DEFAULT 0,
   yonaltirish_muddati REAL, yonaltirildi_at REAL
 );
+CREATE TABLE IF NOT EXISTS chats(
+  id TEXT, user_id TEXT, title TEXT, messages TEXT, created REAL, updated REAL, PRIMARY KEY(user_id, id)
+);
 CREATE TABLE IF NOT EXISTS users(
   id TEXT PRIMARY KEY, fio TEXT, tugilgan TEXT, manzil TEXT, jshshir TEXT, manba TEXT,
   plan TEXT DEFAULT 'standart', kredit_sarf INTEGER DEFAULT 0, davr TEXT, created REAL
