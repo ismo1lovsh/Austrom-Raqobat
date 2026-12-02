@@ -38,6 +38,7 @@ def _read(p: Path) -> str:
 def parse_law(p: Path):
     lines = [l.rstrip() for l in _read(p).splitlines()]
     title = next((l.strip() for l in lines if l.strip()), p.stem)[:200]
+    url = next((l.split(":", 1)[1].strip() for l in lines[:5] if l.lower().startswith("manba:")), None)
     arts, cur = [], None
     for l in lines:
         m = MODDA_RX.match(l) or MODDA_RX2.match(l)
@@ -55,7 +56,7 @@ def parse_law(p: Path):
         if len(txt) < 20:
             continue
         out.append({"id": f"{p.stem}:{a['modda']}", "qonun": title, "fayl": p.name, "modda": a["modda"], "sarlavha": a["sarlavha"],
-                    "matn": txt[:4000], "manba": f"{title}, {a['modda']}-modda", "bo_lim": "qonun_matni"})
+                    "matn": txt[:4000], "manba": f"{title}, {a['modda']}-modda", "bo_lim": "qonun_matni", "url": url})
     return title, out
 
 
@@ -81,7 +82,7 @@ def reload():
 def laws_summary():
     by = {}
     for x in LAWS:
-        by.setdefault(x["fayl"], {"fayl": x["fayl"], "qonun": x["qonun"], "moddalar": 0})["moddalar"] += 1
+        by.setdefault(x["fayl"], {"fayl": x["fayl"], "qonun": x["qonun"], "moddalar": 0, "url": x.get("url")})["moddalar"] += 1
     return list(by.values())
 
 
@@ -97,7 +98,8 @@ def search_laws(q, k=4):
     n = len(ITEMS)
     law_hits = [(s[n + i], LAWS[i]) for i in range(len(LAWS)) if s[n + i] > 0.08]
     law_hits.sort(key=lambda x: -x[0])
-    card_hits = [(s[i], ITEMS[i]) for i in range(n) if s[i] > 0.06]
+    # rasmiy qonunlar yuklangan bo'lsa, umumiy kartochkalar javob manbai sifatida ishlatilmaydi (faqat tekshirilgan modda bayonlari)
+    card_hits = [(s[i], ITEMS[i]) for i in range(n) if s[i] > 0.06 and (not LAWS or ITEMS[i]["bo_lim"] == "qonun")]
     card_hits.sort(key=lambda x: -x[0])
     res = [x for _, x in law_hits[:k]]
     for _, x in card_hits:
@@ -109,7 +111,7 @@ def search_laws(q, k=4):
 
 def as_source(x):
     if x.get("bo_lim") == "qonun_matni":
-        return {"id": x["id"], "nom": x["sarlavha"] or f"{x['modda']}-modda", "manba": x["manba"], "qisqa": f"{x['modda']}-modda", "matn": x["matn"][:600]}
+        return {"id": x["id"], "nom": x["sarlavha"] or f"{x['modda']}-modda", "manba": x["manba"], "qisqa": f"{x['modda']}-modda", "matn": x["matn"][:600], "url": x.get("url")}
     q = "O'RQ-445, " + x["manba"].split(", ")[-1] if x["id"].startswith("q") else "Iste'molchilar huquqlarini himoya qilish to'g'risidagi Qonun"
     return {"id": x["id"], "nom": x["uz"][0], "manba": x["manba"], "qisqa": q, "url": x.get("url"), "matn": x["uz"][1]}
 

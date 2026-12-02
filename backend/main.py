@@ -526,6 +526,21 @@ async def laws_upload(file: UploadFile = File(...)):
     return {"qonun": title, "moddalar": len(arts), "fayllar": knowledge.laws_summary()}
 
 
+@app.post("/api/panel/qonunlar/lex")
+def laws_from_lex(body: dict):
+    """lex.uz havolasi -> avtomatik yuklash va moddalarga ajratish."""
+    import lex
+    url = (body.get("url") or "").strip()
+    if "lex.uz" not in url:
+        raise HTTPException(400, "lex.uz havolasini kiriting")
+    try:
+        r = lex.fetch_save(url)
+    except Exception as e:
+        raise HTTPException(502, str(e)[:300])
+    knowledge.reload()
+    return dict(r, fayllar=knowledge.laws_summary())
+
+
 @app.delete("/api/panel/qonunlar/{name}")
 def laws_delete(name: str):
     (knowledge.LAWS_DIR / Path(name).name).unlink(missing_ok=True)

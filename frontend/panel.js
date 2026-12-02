@@ -152,11 +152,17 @@ async function laws() {
   const d = await get("/api/panel/qonunlar");
   $("#main").innerHTML = `<div class="h1">Qonunlar bazasi</div><p class="mut">Bobo javoblari va huquqiy baho shu yerdagi rasmiy matnlarga (moddama-modda) asoslanadi. Manba: lex.uz.</p>
    <div class="g2"><div class="card"><div class="h2">Yuklangan hujjatlar</div>
-     ${d.fayllar.length ? d.fayllar.map(f => `<div class="kv"><span><b>${esc(f.qonun)}</b><br><span class="sm mut">${esc(f.fayl)}</span></span><span>${f.moddalar} modda <button class="tag t-red dl" data-f="${esc(f.fayl)}">✕</button></span></div>`).join("") : `<p class="mut" style="margin-top:8px">Hali yuklanmagan</p>`}
+     ${d.fayllar.length ? d.fayllar.map(f => `<div class="kv"><span><b>${esc(f.qonun)}</b><br><span class="sm mut">${esc(f.fayl)}${f.url ? ` · <a href="${esc(f.url)}" target="_blank">lex.uz</a>` : ""}</span></span><span>${f.moddalar} modda <button class="tag t-red dl" data-f="${esc(f.fayl)}">✕</button></span></div>`).join("") : `<p class="mut" style="margin-top:8px">Hali yuklanmagan</p>`}
      <div class="h2" style="margin-top:18px">Tekshirilgan qisqa bayonlar</div>${d.qisqa_bayonlar.map(x => `<div class="kv"><span class="sm">${esc(x.manba)}</span></div>`).join("")}
+     <div class="h2" style="margin-top:18px">lex.uz havolasidan yuklash</div>
+     <div class="row" style="margin-top:8px"><input type="text" id="lu" placeholder="https://lex.uz/uz/docs/-..." style="flex:1"><button class="btn" id="lb2" style="width:auto;padding:12px 18px">Yuklash</button></div>
+     <p class="sm mut" style="margin-top:6px">Havola qo'yilsa, dastur qonunni lex.uz dan o'zi olib, moddalarga ajratadi.</p>
      <label class="up" style="margin-top:16px"><span class="ic" style="background:var(--eml);color:var(--em)">+</span>Qonun matnini yuklash (.txt, .docx, .pdf)<input type="file" id="lf" accept=".txt,.docx,.pdf"></label>
      <p class="sm mut" style="margin-top:6px">Birinchi qator — qonun nomi; moddalar «1-modda. Sarlavha» ko'rinishida bo'lsin.</p></div>
     <div class="card"><div class="h2">Qidiruvni sinash</div><input type="text" id="lq" placeholder="Masalan: sifatsiz tovarni qaytarish" style="margin-top:10px"><div id="lr"></div></div></div>`;
+  $("#lb2").onclick = async () => { const b = $("#lb2"); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+    const r = await fetch("/api/panel/qonunlar/lex", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: $("#lu").value }) });
+    const j = await r.json(); toast(r.ok ? `${j.qonun}: ${j.moddalar} modda yuklandi` : j.detail); laws(); };
   $("#lf").onchange = async e => { const fd = new FormData(); fd.append("file", e.target.files[0]); const r = await fetch("/api/panel/qonunlar", { method: "POST", body: fd }); const j = await r.json(); toast(r.ok ? `${j.qonun}: ${j.moddalar} modda` : j.detail); laws(); };
   document.querySelectorAll(".dl").forEach(b => b.onclick = async () => { await fetch("/api/panel/qonunlar/" + encodeURIComponent(b.dataset.f), { method: "DELETE" }); laws(); });
   $("#lq").onchange = async e => { const r = await get("/api/panel/qonun-sinov?q=" + encodeURIComponent(e.target.value));
