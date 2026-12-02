@@ -19,6 +19,9 @@ LAWS_DIR = config.DATA / "qonunlar"
 KB = json.load(open(config.DATA / "huquqlar.json", encoding="utf-8"))
 ITEMS, LAWS = [], []          # kartochkalar, yuklangan qonun moddalari
 _vec = _mat = None
+_J = ["Hujjatga taklif yuborish", "Audioni tinglash", "Hujjat elementidan havola olish", "Oldingi tahrirga qarang",
+      "Ҳужжатга таклиф юбориш", "Аудиони тинглаш", "Ҳужжат элементидан ҳавола олиш", "Олдинги таҳрирга қаранг"]
+JUNK = re.compile("|".join(r"\s+".join(map(re.escape, j.split())) + r"\.?" for j in _J))
 MODDA_RX = re.compile(r"^\s*(\d+)\s*[-–]?\s*(?:modda|модда|статья)\.?\s*(.*)$", re.I)
 MODDA_RX2 = re.compile(r"^\s*(?:статья|article)\s+(\d+)\.?\s*(.*)$", re.I)
 
@@ -52,10 +55,13 @@ def parse_law(p: Path):
         arts.append(cur)
     out = []
     for a in arts:
-        txt = " ".join(a["matn"])
+        txt = re.sub(r"\s+", " ", JUNK.sub(" ", " ".join(a["matn"]))).strip()
+        txt = re.sub(r"\((?:[^()]|\([^()]*\))*(?:tahririda|bilan qo.?shilgan|bilan chiqarilgan|таҳририда|киритилган)(?:[^()]|\([^()]*\))*\)", "", txt).strip()
+        if a["sarlavha"]:
+            txt = re.sub(r"^(" + re.escape(a["sarlavha"].strip(" .")) + r"[\s.]*)+", "", txt).strip()  # takrorlangan sarlavha
         if len(txt) < 20:
             continue
-        out.append({"id": f"{p.stem}:{a['modda']}", "qonun": title, "fayl": p.name, "modda": a["modda"], "sarlavha": a["sarlavha"],
+        out.append({"id": f"{p.stem}:{a['modda']}", "qonun": title, "fayl": p.name, "modda": a["modda"], "sarlavha": JUNK.sub("", a["sarlavha"]).strip(" .—"),
                     "matn": txt[:4000], "manba": f"{title}, {a['modda']}-modda", "bo_lim": "qonun_matni", "url": url})
     return title, out
 
@@ -74,7 +80,7 @@ def reload():
             except Exception as e:
                 print("qonun o'qilmadi:", p.name, e)
     docs = [" ".join(x["uz"]) + " " + x.get("kalit", "") + " " + " ".join(x["ru"]) for x in ITEMS] + \
-           [f"{x['sarlavha']} {x['matn']}" for x in LAWS]
+           [f"{x['sarlavha']} {x['sarlavha']} {x['sarlavha']} {x['matn'][:1500]}" for x in LAWS]
     _vec = TfidfVectorizer(preprocessor=norm, analyzer="char_wb", ngram_range=(3, 5), sublinear_tf=True).fit(docs)
     _mat = _vec.transform(docs)
 

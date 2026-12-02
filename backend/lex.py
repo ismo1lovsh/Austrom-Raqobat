@@ -16,6 +16,7 @@ import config
 MODDA = re.compile(r"^\s*(\d+(?:[¹²³⁴⁵⁶⁷⁸⁹⁰]+|-\d+)?)\s*-\s*(?:modda|модда)\.?\s*(.*)$", re.I)
 QOSHIMCHA = re.compile(r"^\(.*(tahrir|qo.?shilgan|chiqarilgan|редакц|киритилган|o.?zgartir).*\)$", re.I)
 DATE = re.compile(r"(\d{2})\.(\d{2})\.(\d{4})")
+JUNK = re.compile(r"(Hujjatga taklif yuborish|Audioni tinglash|Hujjat elementidan havola olish|Ҳужжатга таклиф юбориш|Аудиони тинглаш|Ҳужжат элементидан ҳавола олиш|Oldingi tahrirga qarang\.?|Олдинги таҳрирга қаранг\.?)")
 
 
 def variants(url):
@@ -48,7 +49,7 @@ def parse(html):
     blocks = soup.find_all("div", class_=["CLAUSE_DEFAULT", "ACT_TEXT", "CHANGES_ORIGINS"])
     for b in blocks:
         cls = b.get("class", [])
-        txt = b.get_text(" ", strip=True).replace("\xa0", " ")
+        txt = re.sub(r"\s+", " ", JUNK.sub("", b.get_text(" ", strip=True).replace("\xa0", " "))).strip()
         if not txt or "CHANGES_ORIGINS" in cls:
             continue
         m = MODDA.match(txt) if "CLAUSE_DEFAULT" in cls else None
@@ -64,7 +65,7 @@ def parse(html):
         for t in soup(["script", "style", "nav", "header", "footer", "noscript"]):
             t.decompose()
         arts, cur = [], None
-        for line in (l.strip() for l in soup.get_text("\n").split("\n")):
+        for line in (JUNK.sub("", l).strip() for l in soup.get_text("\n").split("\n")):
             if not line:
                 continue
             m = MODDA.match(line) if len(line) < 260 else None
@@ -115,3 +116,43 @@ def fetch_save(url: str) -> dict:
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text("\n".join(lines), encoding="utf-8")
     return {"qonun": title, "moddalar": len(arts), "fayl": p.name, "url": url}
+
+
+# ------------------------------------------------------------------ katalog: ishga tushganda yetishmaganlarini avtomatik yuklash
+import json
+import threading
+
+HOLAT = {"jarayon": False, "xabar": [], "katalog": []}
+
+
+def _katalog():
+    p = config.DATA / "qonunlar" / "katalog.json"
+    return json.load(open(p, encoding="utf-8")) if p.exists() else []
+
+
+def _bor_urllar():
+    out = set()
+    for p in (config.DATA / "qonunlar").glob("*.txt"):
+        for line in p.read_text(encoding="utf-8", errors="ignore").splitlines()[:3]:
+            if line.lower().startswith("manba:"):
+                out.add(re.sub(r"\D", "", line.split(":", 1)[1]))
+    return out
+
+
+def sync_katalog(on_done=None):
+    """katalog.json dagi qonunlardan yuklanmaganlarini lex.uz dan oladi (fon rejimida)."""
+    def run():
+        HOLAT["jarayon"] = True
+        bor = _bor_urllar()
+        for k in _katalog():
+            if re.sub(r"\D", "", k["url"]) in bor:
+                continue
+            try:
+                r = fetch_save(k["url"])
+                HOLAT["xabar"].append(f"OK: {r['qonun']} — {r['moddalar']} modda")
+            except Exception as e:
+                HOLAT["xabar"].append(f"XATO: {k['nom']} — {str(e)[:120]}")
+        HOLAT["jarayon"] = False
+        if on_done:
+            on_done()
+    threading.Thread(target=run, daemon=True).start()

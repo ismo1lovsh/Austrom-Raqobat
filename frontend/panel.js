@@ -165,6 +165,9 @@ async function laws() {
   $("#main").innerHTML = `<div class="h1">Qonunlar bazasi</div><p class="mut">Bobo javoblari va huquqiy baho shu yerdagi rasmiy matnlarga (moddama-modda) asoslanadi. Manba: lex.uz.</p>
    <div class="g2"><div class="card"><div class="h2">Yuklangan hujjatlar</div>
      ${d.fayllar.length ? d.fayllar.map(f => `<div class="kv"><span><b>${esc(f.qonun)}</b><br><span class="sm mut">${esc(f.fayl)}${f.url ? ` · <a href="${esc(f.url)}" target="_blank">lex.uz</a>` : ""}</span></span><span>${f.moddalar} modda <button class="tag t-red dl" data-f="${esc(f.fayl)}">✕</button></span></div>`).join("") : `<p class="mut" style="margin-top:8px">Hali yuklanmagan</p>`}
+     ${d.holat?.jarayon ? `<p class="sm" style="margin-top:8px"><span class="spin dk" style="width:14px;height:14px"></span> Katalogdagi qonunlar lex.uz dan yuklanmoqda…</p>` : ""}
+     ${(d.holat?.xabar || []).map(x => `<div class="sm ${x.startsWith("XATO") ? "" : "mut"}" style="margin-top:4px;${x.startsWith("XATO") ? "color:var(--cor)" : ""}">${esc(x)}</div>`).join("")}
+     <div class="h2" style="margin-top:18px">Avtomatik yuklanadigan katalog</div>${(d.katalog || []).map(k => `<div class="kv"><span class="sm">${esc(k.nom)}</span><a class="sm" href="${esc(k.url)}" target="_blank">lex.uz</a></div>`).join("")}
      <div class="h2" style="margin-top:18px">Tekshirilgan qisqa bayonlar</div>${d.qisqa_bayonlar.map(x => `<div class="kv"><span class="sm">${esc(x.manba)}</span></div>`).join("")}
      <div class="h2" style="margin-top:18px">lex.uz havolasidan yuklash</div>
      <div class="row" style="margin-top:8px"><input type="text" id="lu" placeholder="https://lex.uz/uz/docs/-..." style="flex:1"><button class="btn" id="lb2" style="width:auto;padding:12px 18px">Yuklash</button></div>

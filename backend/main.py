@@ -35,6 +35,8 @@ FRONT = config.ROOT / "frontend"
 def _startup():
     ai.ensure_model()
     db.init()
+    import lex
+    lex.sync_katalog(knowledge.reload)  # rasmiy qonunlar katalogdan avtomatik (fon rejimida) yuklanadi
 
 
 def dev(req: Request):
@@ -279,7 +281,7 @@ def chat(body: dict, req: Request):
                               "en": " I've prepared a polite note to the seller."}[L] * (mt["asos"] == "arzimas")
     elif items:
         x = manbalar[0]
-        javob = x["matn"][:500] + " " + {"uz": "Qonuniy asos: ", "ru": "Правовое основание: ", "en": "Legal basis: "}[L] + x["manba"] + "."
+        javob = (f"{x['nom']}. " if x.get("qisqa", "").endswith("modda") else "") + x["matn"][:450].rsplit(" ", 1)[0] + "… " + {"uz": "Qonuniy asos: ", "ru": "Правовое основание: ", "en": "Legal basis: "}[L] + x["manba"] + "."
     else:
         javob = {"uz": "Savolingizni aniqroq yozing: nima sotib oldingiz va qanday muammo bo'ldi?",
                  "ru": "Уточните вопрос: что вы купили и какая возникла проблема?", "en": "Please clarify: what did you buy and what went wrong?"}[L]
@@ -614,7 +616,8 @@ def decision(cid: int, body: dict):
 # ---- qonunlar bazasi (jamoa rasmiy matnlarni yuklaydi)
 @app.get("/api/panel/qonunlar")
 def laws_list():
-    return {"fayllar": knowledge.laws_summary(), "qisqa_bayonlar": [{"id": x["id"], "manba": x["manba"]} for x in knowledge.KB.get("qonunlar", [])]}
+    import lex
+    return {"fayllar": knowledge.laws_summary(), "katalog": lex._katalog(), "holat": lex.HOLAT, "qisqa_bayonlar": [{"id": x["id"], "manba": x["manba"]} for x in knowledge.KB.get("qonunlar", [])]}
 
 
 @app.post("/api/panel/qonunlar")
