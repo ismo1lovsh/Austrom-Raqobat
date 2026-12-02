@@ -1,0 +1,378 @@
+{
+ "n_train": 1440,
+ "n_test": 360,
+ "trained_at": "2026-12-02 12:41",
+ "method": "TF-IDF (so'z + belgi n-gram) + Logistic Regression",
+ "tasks": {
+  "organ": {
+   "accuracy": 0.9528,
+   "f1_macro": 0.9453,
+   "labels": [
+    "OZSTANDART",
+    "RAQOBAT",
+    "SES",
+    "SOLIQ"
+   ],
+   "confusion": [
+    [
+     58,
+     1,
+     1,
+     0
+    ],
+    [
+     5,
+     171,
+     2,
+     2
+    ],
+    [
+     3,
+     0,
+     55,
+     2
+    ],
+    [
+     0,
+     1,
+     0,
+     59
+    ]
+   ],
+   "per_class": {
+    "OZSTANDART": {
+     "precision": 0.879,
+     "recall": 0.967,
+     "f1": 0.921,
+     "support": 60
+    },
+    "RAQOBAT": {
+     "precision": 0.988,
+     "recall": 0.95,
+     "f1": 0.969,
+     "support": 180
+    },
+    "SES": {
+     "precision": 0.948,
+     "recall": 0.917,
+     "f1": 0.932,
+     "support": 60
+    },
+    "SOLIQ": {
+     "precision": 0.937,
+     "recall": 0.983,
+     "f1": 0.959,
+     "support": 60
+    }
+   }
+  },
+  "tur": {
+   "accuracy": 0.9417,
+   "f1_macro": 0.9416,
+   "labels": [
+    "chek_berilmadi",
+    "kafolat_rad",
+    "karta_qabul_qilinmadi",
+    "muddati_otgan",
+    "narx_farqi",
+    "notogri_reklama",
+    "pul_qaytarilmadi",
+    "sanitariya",
+    "sertifikatsiz",
+    "sifatsiz_tovar",
+    "tarozi",
+    "yetkazilmadi"
+   ],
+   "confusion": [
+    [
+     28,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     1
+    ],
+    [
+     0,
+     29,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     30,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     28,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     29,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     29,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     29,
+     0,
+     0,
+     0,
+     1,
+     0
+    ],
+    [
+     1,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1,
+     26,
+     0,
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     27,
+     1,
+     0,
+     1
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     2,
+     0,
+     0,
+     0,
+     0,
+     28,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     30,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     1,
+     0,
+     1,
+     1,
+     26
+    ]
+   ],
+   "per_class": {
+    "chek_berilmadi": {
+     "precision": 0.966,
+     "recall": 0.933,
+     "f1": 0.949,
+     "support": 30
+    },
+    "kafolat_rad": {
+     "precision": 0.967,
+     "recall": 0.967,
+     "f1": 0.967,
+     "support": 30
+    },
+    "karta_qabul_qilinmadi": {
+     "precision": 0.968,
+     "recall": 1.0,
+     "f1": 0.984,
+     "support": 30
+    },
+    "muddati_otgan": {
+     "precision": 1.0,
+     "recall": 0.933,
+     "f1": 0.966,
+     "support": 30
+    },
+    "narx_farqi": {
+     "precision": 0.935,
+     "recall": 0.967,
+     "f1": 0.951,
+     "support": 30
+    },
+    "notogri_reklama": {
+     "precision": 0.967,
+     "recall": 0.967,
+     "f1": 0.967,
+     "support": 30
+    },
+    "pul_qaytarilmadi": {
+     "precision": 0.967,
+     "recall": 0.967,
+     "f1": 0.967,
+     "support": 30
+    },
+    "sanitariya": {
+     "precision": 0.929,
+     "recall": 0.867,
+     "f1": 0.897,
+     "support": 30
+    },
+    "sertifikatsiz": {
+     "precision": 0.964,
+     "recall": 0.9,
+     "f1": 0.931,
+     "support": 30
+    },
+    "sifatsiz_tovar": {
+     "precision": 0.903,
+     "recall": 0.933,
+     "f1": 0.918,
+     "support": 30
+    },
+    "tarozi": {
+     "precision": 0.857,
+     "recall": 1.0,
+     "f1": 0.923,
+     "support": 30
+    },
+    "yetkazilmadi": {
+     "precision": 0.897,
+     "recall": 0.867,
+     "f1": 0.881,
+     "support": 30
+    }
+   }
+  },
+  "jiddiylik": {
+   "accuracy": 0.6972,
+   "f1_macro": 0.7132,
+   "labels": [
+    "o'rta",
+    "past",
+    "yuqori"
+   ],
+   "confusion": [
+    [
+     102,
+     42,
+     5
+    ],
+    [
+     46,
+     67,
+     3
+    ],
+    [
+     12,
+     1,
+     82
+    ]
+   ],
+   "per_class": {
+    "o'rta": {
+     "precision": 0.637,
+     "recall": 0.685,
+     "f1": 0.66,
+     "support": 149
+    },
+    "past": {
+     "precision": 0.609,
+     "recall": 0.578,
+     "f1": 0.593,
+     "support": 116
+    },
+    "yuqori": {
+     "precision": 0.911,
+     "recall": 0.863,
+     "f1": 0.886,
+     "support": 95
+    }
+   }
+  }
+ }
+}

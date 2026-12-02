@@ -1,0 +1,72 @@
+{
+ "organlar": {
+  "SES": "Sanitariya-epidemiologik nazorat (SES)",
+  "SOLIQ": "Soliq organlari",
+  "RAQOBAT": "Raqobat qo'mitasi — iste'molchilar huquqlari",
+  "OZSTANDART": "O'zstandart — texnik tartibga solish"
+ },
+ "turlar": {
+  "muddati_otgan": "SES",
+  "sanitariya": "SES",
+  "chek_berilmadi": "SOLIQ",
+  "karta_qabul_qilinmadi": "SOLIQ",
+  "sifatsiz_tovar": "RAQOBAT",
+  "pul_qaytarilmadi": "RAQOBAT",
+  "kafolat_rad": "RAQOBAT",
+  "notogri_reklama": "RAQOBAT",
+  "narx_farqi": "RAQOBAT",
+  "yetkazilmadi": "RAQOBAT",
+  "tarozi": "OZSTANDART",
+  "sertifikatsiz": "OZSTANDART"
+ },
+ "tumanlar": {
+  "Chilonzor": [
+   41.2756,
+   69.2034
+  ],
+  "Yunusobod": [
+   41.364,
+   69.287
+  ],
+  "Mirobod": [
+   41.296,
+   69.279
+  ],
+  "Yakkasaroy": [
+   41.286,
+   69.256
+  ],
+  "Shayxontohur": [
+   41.322,
+   69.229
+  ],
+  "Olmazor": [
+   41.348,
+   69.213
+  ],
+  "Mirzo Ulug'bek": [
+   41.338,
+   69.335
+  ],
+  "Yashnobod": [
+   41.29,
+   69.34
+  ],
+  "Sergeli": [
+   41.224,
+   69.219
+  ],
+  "Uchtepa": [
+   41.293,
+   69.17
+  ],
+  "Bektemir": [
+   41.209,
+   69.334
+  ],
+  "Yangihayot": [
+   41.2,
+   69.26
+  ]
+ }
+}
