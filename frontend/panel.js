@@ -4,7 +4,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const get = p => fetch(p).then(r => r.json());
 const ORG = { SES: ["SES", "t-em", "#0B6E4F"], SOLIQ: ["Soliq", "t-blu", "#2F6FB5"], RAQOBAT: ["Raqobat q.", "t-sf", "#E39B2D"], OZSTANDART: ["O'zstandart", "t-vio", "#6B4FB3"] };
 const SEV = { past: "t-gr", "o'rta": "t-sf", yuqori: "t-red" };
-const ST = { yuborildi: "Yuborildi", boshqarmada: "Boshqarmada", organda: "O'rganilmoqda", mchj_javob: "MChJ javob berdi", hal_qilindi: "Hal qilindi", rad_etildi: "Rad etildi" };
+const ST = { xabar: "Murojaatchiga xabar", yuborildi: "Yuborildi", boshqarmada: "Boshqarmada", organda: "O'rganilmoqda", mchj_javob: "MChJ javob berdi", hal_qilindi: "Hal qilindi", rad_etildi: "Rad etildi" };
 const RANG = { qizil: "#D9473A", sariq: "#E3A21A", yashil: "#2E9B62" };
 let TAX = null;
 const fmt = ts => new Date(ts * 1000).toLocaleString("uz-UZ", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -32,6 +32,9 @@ async function home() {
     <svg viewBox="0 0 700 220" style="width:100%;margin-top:10px">${s.kunlik.map((v, i) => `<rect x="${i * 50 + 6}" y="${200 - 180 * v / mx}" width="38" height="${180 * v / mx}" rx="6" fill="${i === 13 ? "#0B6E4F" : "#BFE3D0"}"/><text x="${i * 50 + 25}" y="${195 - 180 * v / mx}" text-anchor="middle" font-size="12" font-weight="700" fill="#1D2521">${v}</text>`).join("")}<line x1="0" y1="200" x2="700" y2="200" stroke="#E7DDCB"/></svg></div>
    <div class="card"><div class="h2">Organlar bo'yicha</div>${Object.entries(s.organ).map(([o, v]) => `<div class="hbar"><span><span class="tag ${ORG[o][1]}">${ORG[o][0]}</span></span><div class="bar"><i style="width:${100 * v / tot}%;background:${ORG[o][2]}"></i></div><b>${v}</b></div>`).join("")}
     <div class="h2" style="margin-top:18px">Tumanlar</div>${Object.entries(s.tuman).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `<div class="hbar"><span>${esc(k)}</span><div class="bar"><i style="width:${100 * v / Math.max(...Object.values(s.tuman))}%"></i></div><b>${v}</b></div>`).join("")}</div></div>
+  <div class="card" style="margin-top:16px;display:flex;gap:28px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:300px"><div class="h2">Vakolatli organga yuborish nazorati</div>
+    <p class="sm mut" style="margin-top:4px">"Jismoniy va yuridik shaxslarning murojaatlari to'g'risida"gi Qonun (O'RQ-445), 25-modda: vakolatiga kirmaydigan murojaat besh kunlik muddatdan kechiktirmay vakolatli organga yuboriladi va murojaatchiga yozma yoki elektron xabar beriladi.</p></div>
+    <div class="kpi"><small>Muddatida</small><b style="color:var(--em)">${s.m25.muddatida}</b></div><div class="kpi"><small>Kutilmoqda</small><b>${s.m25.kutilmoqda}</b></div><div class="kpi"><small>Kechikkan</small><b style="color:var(--cor)">${s.m25.kechikkan}</b></div></div>
   <div class="card" style="margin-top:16px"><div class="h2">Muammo turlari</div><div style="columns:2;margin-top:6px">${turs.map(([k, v]) => `<div class="hbar"><span>${esc(TAX.turlar[k] || k)}</span><div class="bar"><i style="width:${100 * v / tm}%;background:#E39B2D"></i></div><b>${v}</b></div>`).join("")}</div></div>`;
 }
 
@@ -71,6 +74,7 @@ function drawer(id, c) {
     <textarea id="izoh" rows="2" placeholder="Izoh (ixtiyoriy)" style="margin-top:10px"></textarea>
     <div class="grid2" style="margin-top:10px"><button class="btn" id="ok">Tasdiqlash</button><button class="btn sec" id="close">Tasdiqlash va yopish</button></div>
     ${c.decision ? `<div class="sm mut" style="margin-top:8px">Oldingi qaror: ${esc(c.decision.amal)} (${ORG[c.decision.organ]?.[0]})</div>` : ""}</div>
+   ${c.yonaltirish_muddati ? `<div class="card" style="margin-top:12px"><div class="stl">O'RQ-445, 25-modda · 5 kunlik muddat</div><div style="margin-top:6px">${c.yonaltirildi_at ? (c.yonaltirildi_at <= c.yonaltirish_muddati ? `<span class="tag t-em">Muddatida yuborilgan · ${fmt(c.yonaltirildi_at)}</span>` : `<span class="tag t-red">Kechikib yuborilgan · ${fmt(c.yonaltirildi_at)}</span>`) : (Date.now() / 1000 > c.yonaltirish_muddati ? `<span class="tag t-red">Muddat o'tgan!</span>` : `<span class="tag t-sf">Muddat: ${fmt(c.yonaltirish_muddati)}</span>`)}</div></div>` : ""}
    <div class="stl" style="margin-top:16px">Tarix</div>${(c.events || []).map(e => `<div class="kv"><span>${ST[e.status]}<br><span class="sm mut">${esc(e.matn)}</span></span><span class="sm mut">${fmt(e.t)}</span></div>`).join("")}
    ${c.biz_reply ? `<div class="card" style="margin-top:10px"><span class="tag t-em">MChJ javobi</span><p style="margin-top:6px">${esc(c.biz_reply)}</p></div>` : ""}`;
   $("#drawer").classList.add("on");

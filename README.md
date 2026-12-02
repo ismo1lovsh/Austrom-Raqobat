@@ -39,7 +39,12 @@ Bugun iste'molchi qo'mitaga o'zi keladi. Murojaat rasmiylashtiriladi, hududga yu
 6. **Xavf balli va ogohlantirishlar**: `backend/db.py`.
    - Jiddiylik bo'yicha vaznli ball va javobsiz murojaatlar.
    - Ogohlantirish qoidalari: 24 soatda ≥4 shikoyat, 7 kunda ≥3 yuqori jiddiylik, ≥3 javobsiz murojaat.
-7. **Inson nazorati**:
+7. **Qonuniy muddat nazorati**: "Jismoniy va yuridik shaxslarning murojaatlari to'g'risida"gi Qonun (O'RQ-445), 25-modda.
+   - Vakolatiga kirmaydigan murojaat besh kunlik muddatdan kechiktirmay vakolatli organga yuboriladi.
+   - Murojaatchiga elektron xabar beriladi (ilovada «Sizga xabar» voqeasi).
+   - Panelda «muddatida / kutilmoqda / kechikkan» nazorati bor.
+8. **Chatdan ariza**: bobo muammoni tushunsa, javobni qonun normasiga asoslaydi («Qonuniy asos: …»). Arizani shu yerning o'zida yuborish kartasini chiqaradi: matn, yo'nalish, yaqin MChJ, rasm.
+9. **Inson nazorati**:
    - AI faqat tavsiya beradi.
    - Ishonch 60% dan past bo'lsa, «inson tekshiruvi» belgisi qo'yiladi.
    - Yakuniy qarorni inspektor tasdiqlaydi.
@@ -48,9 +53,9 @@ Bugun iste'molchi qo'mitaga o'zi keladi. Murojaat rasmiylashtiriladi, hududga yu
 
 | Vazifa | Aniqlik | Macro-F1 |
 |---|---|---|
-| Organ (yo'naltirish) | 95.3% | 94.5% |
-| Muammo turi | 94.2% | 94.2% |
-| Jiddiylik | 69.7% | 71.3% |
+| Organ (yo'naltirish) | 96.9% | 97.0% |
+| Muammo turi | 93.9% | 93.9% |
+| Jiddiylik | 67.5% | 68.2% |
 
 Jiddiylik bo'yicha natija pastroq, chunki ma'lumotda jiddiylik matndan har doim ham aniq ko'rinmaydi. Real ma'lumotlarda qayta o'qitish kerak bo'ladi.
 

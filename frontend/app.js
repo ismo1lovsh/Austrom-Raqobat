@@ -118,11 +118,55 @@ function drawChat(typing) {
   const el = $("#chat"); if (!el) return;
   el.innerHTML = CHAT.map((m, i) => m.role === "user" ? `<div class="ub">${esc(m.content)}</div>` :
     `<div class="bb">${esc(m.content)}
-      ${m.manbalar?.length ? `<div class="src">${m.manbalar.map(s => `<span class="tag t-gr">${t("sources")}: ${esc(tx(s.nom))}</span>`).join("")}</div>` : ""}
-      ${m.taklif ? `<div class="cta"><button class="btn" data-i="${i}">${ic("send", 18)} ${t("file_complaint")} → ${m.taklif.yo_nalish.map(y => orgName(y.organ)).join(", ")}</button></div>` : ""}
+      ${m.manbalar?.length ? `<div class="src">${m.manbalar.slice(0, 2).map(s => `<span class="tag t-gr" title="${esc(s.manba)}">${t("legal")}: ${esc(tx(s.qisqa || s.manba))} — ${esc(tx(s.nom))}</span>`).join("")}</div>` : ""}
+      ${m.link ? `<div class="cta"><a class="btn" href="#c/${m.link}" style="text-decoration:none">${t("timeline")}</a></div>` : ""}
+      ${m.taklif && !m.sent ? claimCard(m, i) : ""}
       <div class="sm mut" style="margin-top:6px">${t("advisory")}</div></div>`).join("") + (typing ? `<div class="bb typing"><span></span><span></span><span></span></div>` : "");
-  el.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { sessionStorage.setItem("draft", CHAT[+b.dataset.i].taklif.matn); location.hash = "#new"; });
+  el.querySelectorAll(".cc").forEach(bindClaim);
   window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+}
+// chat ichidagi ariza kartasi: matn, yo'nalish, yaqin MChJ, ixtiyoriy rasm — bir bosishda yuborish
+function claimCard(m, i) {
+  const tk = m.taklif;
+  return `<div class="card cc" data-i="${i}" style="margin-top:10px;padding:12px;border:2px solid var(--em)">
+    <div class="stl">${t("chat_claim")}</div>
+    <div class="row" style="flex-wrap:wrap;margin-top:8px">${tk.yo_nalish.map(y => `<span class="tag ${ORG_TAG[y.organ]}">${orgName(y.organ)}</span>`).join("")}<span class="tag ${SEV_TAG[tk.jiddiylik] || "t-gr"}">${t("sev_" + (tk.jiddiylik || "o'rta"))}</span></div>
+    <textarea class="cct" rows="3" style="margin-top:8px">${esc(tk.matn)}</textarea>
+    <select class="ccs" style="margin-top:8px"><option value="">${t("pick_store")}…</option></select>
+    <label class="up" style="margin-top:8px;padding:10px"><span class="ic" style="background:var(--eml);color:var(--em);width:36px;height:36px">${ic("cam", 18)}</span><span class="ccf">${t("attach")}</span><input type="file" accept="image/*,application/pdf" class="ccu"></label>
+    ${tk.yo_nalish.some(y => y.organ !== "RAQOBAT") ? `<div class="sm mut" style="margin-top:8px">${t("art25")}</div>` : ""}
+    <button class="btn ccb" style="margin-top:10px">${ic("send", 18)} ${t("claim_send")}</button>
+    <a href="#new" class="sm" style="display:block;text-align:center;margin-top:8px;color:var(--em)" data-more="1">${t("more_detail")}</a></div>`;
+}
+function bindClaim(card) {
+  const m = CHAT[+card.dataset.i], st = m._st || (m._st = { files: [], ocr: null, near: [] });
+  const sel = card.querySelector(".ccs");
+  const fill = () => { sel.innerHTML = `<option value="">${t("pick_store")}…</option>` + st.near.map(b => `<option value="${b.id}" ${st.biz === b.id ? "selected" : ""}>${esc(b.nom)} · ${b.masofa} ${t("m")}</option>`).join(""); };
+  if (st.near.length) fill(); else {
+    const go = async (la, lo) => { st.lat = la; st.lng = lo; st.near = await api(`/api/businesses/near?lat=${la}&lng=${lo}`); st.biz = st.near[0]?.id; fill(); };
+    const demo = () => go(41.2770, 69.2050);
+    if (navigator.geolocation) navigator.geolocation.getCurrentPosition(p => { const { latitude: la, longitude: lo } = p.coords; (la < 41.15 || la > 41.42 || lo < 69.1 || lo > 69.45) ? demo() : go(la, lo); }, demo, { timeout: 5000 }); else demo();
+  }
+  sel.onchange = () => st.biz = +sel.value || null;
+  card.querySelector("[data-more]").onclick = () => sessionStorage.setItem("draft", card.querySelector(".cct").value);
+  card.querySelector(".ccu").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return; card.querySelector(".ccf").innerHTML = `<span class="spin dk"></span> ${t("reading")}`;
+    const fd = new FormData(); fd.append("file", f);
+    try { const r = await api("/api/ocr", { method: "POST", body: fd }); st.files.push(r.fayl); if (r.ocr?.ok) st.ocr = r.ocr;
+      card.querySelector(".ccf").textContent = `✓ ${f.name}` + (r.ocr?.muddati_otgan ? ` · ${t("expired")}` : ""); } catch (err) { toast(err.message); card.querySelector(".ccf").textContent = t("attach"); }
+  };
+  card.querySelector(".ccb").onclick = async () => {
+    const b = card.querySelector(".ccb"); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+    try {
+      const text = card.querySelector(".cct").value.trim();
+      const pv = await api("/api/complaints/preview", { json: { text, ocr: st.ocr, business_id: st.biz, files: st.files } });
+      const c = await api("/api/complaints", { json: { text, ocr: st.ocr, files: st.files, business_id: st.biz, lat: st.lat, lng: st.lng, talabnoma: pv.talabnoma, lang: LANG } });
+      m.sent = true; delete m._st;
+      const msg = `${t("claim_sent")}: № ${c.code}. ${c.ai.yo_nalish.map(y => orgName(y.organ)).join(", ")}.` + (c.ai.yo_nalish.some(y => y.organ !== "RAQOBAT") ? ` ${t("art25")}.` : "");
+      CHAT.push({ role: "assistant", content: msg, link: c.id }); speak(msg);
+      sessionStorage.setItem("chat", JSON.stringify(CHAT.slice(-20).map(x => { const y = { ...x }; delete y._st; return y; }))); drawChat();
+    } catch (e) { toast(e.message); b.disabled = false; b.textContent = t("claim_send"); }
+  };
 }
 async function ask(q) {
   CHAT.push({ role: "user", content: q }); drawChat(true);
@@ -131,7 +175,7 @@ async function ask(q) {
     CHAT.push({ role: "assistant", content: r.javob, manbalar: r.manbalar, taklif: r.murojaat_taklifi });
     speak(r.javob);
   } catch (e) { CHAT.push({ role: "assistant", content: "⚠ " + e.message }); }
-  sessionStorage.setItem("chat", JSON.stringify(CHAT.slice(-20))); drawChat();
+  sessionStorage.setItem("chat", JSON.stringify(CHAT.slice(-20).map(x => { const y = { ...x }; delete y._st; return y; }))); drawChat();
 }
 
 // ---------------------------------------------------------------- murojaat (4 qadam)
@@ -267,7 +311,7 @@ function drawResult(head, nav) {
 }
 
 // ---------------------------------------------------------------- murojaatlarim
-const ST_TAG = { yuborildi: "t-gr", boshqarmada: "t-blu", organda: "t-sf", mchj_javob: "t-em", hal_qilindi: "t-em", rad_etildi: "t-red" };
+const ST_TAG = { xabar: "t-blu", yuborildi: "t-gr", boshqarmada: "t-blu", organda: "t-sf", mchj_javob: "t-em", hal_qilindi: "t-em", rad_etildi: "t-red" };
 async function myList() {
   $("#view").innerHTML = `<div class="h2">${t("nav_my")}</div><div id="ls"><div style="text-align:center;padding:30px"><span class="spin dk"></span></div></div>`;
   const items = await api("/api/my");

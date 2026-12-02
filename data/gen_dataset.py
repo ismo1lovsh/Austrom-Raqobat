@@ -63,6 +63,8 @@ TURLAR = {
         "yangi {tovar} qutidan singan holda chiqdi",
         "{tovar}ning rangi bir yuvishdayoq ketib qoldi",
         "{tovar} birinchi kunidanoq nosoz ishlayapti",
+        "magazindan olgan {tovar} {kun} kunda buzilib qoldi",
+        "{tovar}ning sifati juda past, darrov ishdan chiqdi",
     ]),
     "pul_qaytarilmadi": ("RAQOBAT", ["elektronika", "kiyim", "maishiy texnika", "onlayn savdo", "qurilish"], [
         "nosoz {tovar}ni qaytarib, pulimni so'radim, rad etishdi",
@@ -71,6 +73,9 @@ TURLAR = {
         "qaytarilgan {tovar} uchun {summa} so'm hali ham berilmadi",
         "sotilgan tovar qaytarilmaydi deb yozib qo'yishgan, pulni bermadi",
         "qaytarishga olib borsam, qadog'i ochilgan deb olmadi",
+        "{tovar} oldim, {kun} kunda buzildi, pulni qaytarishmayapti",
+        "magazindan olgan {tovar}im buzildi, pulimni qaytarib berishmadi",
+        "{tovar} ishlamay qoldi, pulni qaytaring desam, yo'q deyishdi",
     ]),
     "kafolat_rad": ("RAQOBAT", ["elektronika", "maishiy texnika", "qurilish"], [
         "{tovar} kafolat muddatida buzildi, lekin kafolat ta'mirini rad etishdi",
@@ -131,7 +136,7 @@ TOVAR = ["telefon", "televizor", "muzlatgich", "kir yuvish mashinasi", "noutbuk"
          "zaryadlovchi", "elektr choynak", "kafel", "smesitel"]
 JOY = ["do'kon", "supermarket", "kafe", "oshxona", "bozor", "restoran", "fastfud", "nonvoyxona"]
 
-KIRISH = ["", "", "", "Assalomu alaykum. ", "Salom, ", "Iltimos yordam bering, ", "Hurmatli qo'mita, ", "Shikoyatim bor: ",
+KIRISH = ["", "", "", "Magazinda ", "Supermarketda ", "Assalomu alaykum. ", "Salom, ", "Iltimos yordam bering, ", "Hurmatli qo'mita, ", "Shikoyatim bor: ",
           "Bugun ", "Kecha ", "O'tgan hafta "]
 QOSHIMCHA = ["", "", "", " Sotuvchi qo'pollik qildi.", " Ma'muriyat javob bermayapti.", " Iltimos, chora ko'ring.",
              " Rasmini ilova qildim.", " Chek ham bor.", " Bu birinchi marta emas.", " Boshqa xaridorlar ham norozi.",

@@ -20,13 +20,14 @@ CREATE TABLE IF NOT EXISTS complaints(
   business_id INTEGER, tuman TEXT, lat REAL, lng REAL,
   ocr TEXT, files TEXT, talabnoma TEXT,
   status TEXT, events TEXT, deadline REAL,
-  biz_reply TEXT, biz_reply_at REAL, decision TEXT, demo INTEGER DEFAULT 0
+  biz_reply TEXT, biz_reply_at REAL, decision TEXT, demo INTEGER DEFAULT 0,
+  yonaltirish_muddati REAL, yonaltirildi_at REAL
 );
 CREATE INDEX IF NOT EXISTS ix_c_biz ON complaints(business_id);
 CREATE INDEX IF NOT EXISTS ix_c_dev ON complaints(device);
 """
 
-STATUS = ["yuborildi", "boshqarmada", "organda", "mchj_javob", "hal_qilindi", "rad_etildi"]
+STATUS = ["yuborildi", "boshqarmada", "organda", "mchj_javob", "hal_qilindi", "rad_etildi"]  # "xabar" — faqat voqea turi
 
 
 def con():
@@ -43,6 +44,10 @@ def init():
     BIZ_BY_ID = {b["id"]: b for b in BIZ}
     with con() as c:
         c.executescript(SCHEMA)
+        cols = {r[1] for r in c.execute("PRAGMA table_info(complaints)")}
+        for col in ("yonaltirish_muddati", "yonaltirildi_at"):
+            if col not in cols:
+                c.execute(f"ALTER TABLE complaints ADD COLUMN {col} REAL")
         if c.execute("SELECT COUNT(*) FROM complaints").fetchone()[0] == 0:
             seed(c)
 
@@ -186,8 +191,14 @@ def seed(c, n=420):
             st = rnd.choice(["boshqarmada", "organda"])
         events = ev([], "yuborildi", "Murojaat ilova orqali yuborildi", created)
         ev(events, "boshqarmada", config.HUDUDIY_BOSHQARMA, created + 60)
+        fwd = None
         if STATUS.index(st) >= 2:
-            ev(events, "organda", "Yo'naltirildi: " + ", ".join(y["qisqa"] for y in res["yo_nalish"]), created + 3600)
+            # ko'pchiligi muddatida, ozgina qismi kechikkan (panelda nazorat uchun)
+            fwd = created + (rnd.uniform(1, 4) if rnd.random() < .93 else rnd.uniform(5.2, 7)) * 86400 if age > 86400 else created + 3600
+            fwd = min(fwd, now - 60)
+            ev(events, "organda", "Yo'naltirildi: " + ", ".join(y["qisqa"] for y in res["yo_nalish"]), fwd)
+            if any(o != "RAQOBAT" for o in res["organlar"]):
+                ev(events, "xabar", "Murojaatchiga elektron xabar yuborildi — O'RQ-445, 25-modda", fwd + 60)
         reply = None
         if STATUS.index(st) >= 3:
             reply = rnd.choice(["Mahsulot sotuvdan olindi, xaridorga pul qaytarildi.", "Xodim bilan tushuntirish ishi olib borildi.",
@@ -198,7 +209,8 @@ def seed(c, n=420):
         insert(c, {"created": created, "device": "demo", "lang": "uz", "text": r["matn"], "tur": res["tur"], "organ": res["organ"],
                    "organlar": res["organlar"], "soha": r["soha"], "jiddiylik": res["jiddiylik"], "ishonch": res["ishonch"], "ai": res,
                    "business_id": b["id"], "tuman": b["tuman"], "lat": b["lat"], "lng": b["lng"], "status": st, "events": events,
-                   "deadline": created + config.BIZ_JAVOB_SOAT * 3600, "biz_reply": reply, "demo": 1})
+                   "deadline": created + config.BIZ_JAVOB_SOAT * 3600, "biz_reply": reply, "demo": 1,
+                   "yonaltirish_muddati": created + 5 * 86400, "yonaltirildi_at": fwd})
 
 
 def fmt_time(ts):

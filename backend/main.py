@@ -88,29 +88,39 @@ def tts(body: dict):
         raise HTTPException(502, str(e))
 
 
+SHIKOYAT_SOZ = ("sot", "do'kon", "dokon", "chek", "muddat", "pul", "kafolat", "reklama", "taroz", "buyurtma", "qaytar", "buzil", "olmadi",
+                "bermadi", "aldad", "magazin", "market", "kafe", "сот", "чек", "муддат", "магазин", "продал", "чек", "shop", "store", "refund")
+
+
 @app.post("/api/chat")
 def chat(body: dict):
     hist = body.get("messages") or []
     lang = body.get("lang", "uz")
     q = next((m["content"] for m in reversed(hist) if m.get("role") == "user"), "")
-    ctx = knowledge.context(q)
-    manbalar = [{"id": x["id"], "nom": x["uz"][0]} for x in knowledge.search(q, 3)]
-    # murojaat qilish kerakmi? — o'zimizning model aniqlaydi
+    items = knowledge.search(q, 3)
+    ctx = knowledge.context(q, items)
+    manbalar = [{"id": x["id"], "nom": x["uz"][0], "manba": x["manba"], "url": x.get("url"),
+                 "qisqa": "O'RQ-445, 25-modda" if x["id"] == "q25" else "Iste'molchilar huquqlarini himoya qilish to'g'risidagi Qonun"} for x in items]
+    # muammo bo'yicha ariza yuborish taklifi — o'zimizning model aniqlaydi
     tav = None
     cl = ai.classify(q) if len(q) > 12 else None
-    if cl and cl["ishonch"] >= 0.75 and any(w in q.lower() for w in ("sot", "do'kon", "dokon", "chek", "muddat", "pul", "kafolat", "reklama", "taroz", "buyurtma", "сот", "чек", "муддат")):
-        tav = {"matn": q, "yo_nalish": cl["yo_nalish"], "tur_nomi": cl["tur_nomi"]}
+    if cl and cl["ishonch"] >= 0.6 and any(w in q.lower() for w in SHIKOYAT_SOZ):
+        tav = {"matn": q, "yo_nalish": cl["yo_nalish"], "tur": cl["tur"], "tur_nomi": cl["tur_nomi"], "jiddiylik": cl["jiddiylik"]}
     if llm.enabled():
         try:
             return {"javob": llm.chat(hist, lang, ctx), "manbalar": manbalar, "murojaat_taklifi": tav}
         except Exception as e:
             print("chat xato:", e)
-    top = knowledge.search(q, 1)
     lk = "uz" if lang in ("uz", "uzc") else lang
-    javob = (top[0][lk][1] if top else "Savolingizni aniqroq yozing: nima sotib oldingiz va qanday muammo bo'ldi?")
+    if items:
+        x = items[0]
+        javob = x[lk][1] + " " + {"uz": "Qonuniy asos: ", "ru": "Правовое основание: ", "en": "Legal basis: "}[lk] + x["manba"] + "."
+    else:
+        javob = {"uz": "Savolingizni aniqroq yozing: nima sotib oldingiz va qanday muammo bo'ldi?",
+                 "ru": "Уточните вопрос: что вы купили и какая возникла проблема?", "en": "Please clarify: what did you buy and what went wrong?"}[lk]
     if tav:
-        javob += " " + {"uz": "Xohlasangiz, murojaatni hozir yuboramiz.", "ru": "Если хотите, отправим обращение прямо сейчас.",
-                        "en": "If you like, we can file a complaint right now."}[lk]
+        javob += " " + {"uz": "Xohlasangiz, arizani shu yerning o'zida yuboramiz.", "ru": "Если хотите, отправим заявление прямо здесь.",
+                        "en": "If you like, we can file the complaint right here."}[lk]
     return {"javob": javob, "manbalar": manbalar, "murojaat_taklifi": tav, "rejim": "baza"}
 
 
@@ -179,6 +189,9 @@ def create(body: dict, req: Request):
     events = db.ev([], "yuborildi", "Murojaat ilova orqali yuborildi", now)
     db.ev(events, "boshqarmada", config.HUDUDIY_BOSHQARMA + " qabul qildi", now + 1)
     db.ev(events, "organda", "Yo'naltirildi: " + ", ".join(y["qisqa"] for y in res["yo_nalish"]) + (f" · {b['nom']}ga xabar yuborildi" if b else ""), now + 2)
+    tashqi = [y["qisqa"] for y in res["yo_nalish"] if y["organ"] != "RAQOBAT"]
+    if tashqi:
+        db.ev(events, "xabar", f"Sizga xabar: murojaat vakolatli organga ({', '.join(tashqi)}) yuborildi — O'RQ-445, 25-modda (5 kunlik muddat)", now + 3)
     with db.con() as c:
         cid = db.insert(c, {"created": now, "device": dev(req), "lang": body.get("lang", "uz"), "text": text, "tur": res["tur"],
                             "organ": res["organ"], "organlar": res["organlar"],
@@ -186,7 +199,8 @@ def create(body: dict, req: Request):
                             "ishonch": res["ishonch"], "ai": res, "business_id": b and b["id"], "tuman": (b or {}).get("tuman"),
                             "lat": body.get("lat") or (b or {}).get("lat"), "lng": body.get("lng") or (b or {}).get("lng"),
                             "ocr": body.get("ocr"), "files": body.get("files") or [], "talabnoma": body.get("talabnoma"),
-                            "status": "organda", "events": events, "deadline": now + config.BIZ_JAVOB_SOAT * 3600})
+                            "status": "organda", "events": events, "deadline": now + config.BIZ_JAVOB_SOAT * 3600,
+                            "yonaltirish_muddati": now + 5 * 86400, "yonaltirildi_at": now + 2})
     return public(db.get(cid))
 
 
@@ -257,6 +271,15 @@ def panel_stats():
             "kunlik": [one_("SELECT COUNT(*) FROM complaints WHERE created>=? AND created<?", now - (i + 1) * 86400, now - i * 86400) for i in range(13, -1, -1)],
         }
     res["ogohlantirish"] = len(db.alerts())
+    # O'RQ-445, 25-modda: vakolatli organga 5 kunlik muddatda yuborish nazorati
+    m = {"muddatida": 0, "kechikkan": 0, "kutilmoqda": 0}
+    with db.con() as c:
+        for r in c.execute("SELECT yonaltirish_muddati d, yonaltirildi_at f FROM complaints WHERE yonaltirish_muddati IS NOT NULL"):
+            if r["f"]:
+                m["muddatida" if r["f"] <= r["d"] else "kechikkan"] += 1
+            else:
+                m["kechikkan" if now > r["d"] else "kutilmoqda"] += 1
+    res["m25"] = m
     return res
 
 

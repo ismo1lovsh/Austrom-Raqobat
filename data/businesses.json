@@ -2,82 +2,390 @@
  {
   "id": 1,
   "nom": "\"Baraka Savdo\" MChJ",
-  "stir": "999881081",
+  "stir": "999846459",
   "soha": "oziq-ovqat",
   "tuman": "Chilonzor",
   "lat": 41.2768,
   "lng": 69.2049,
-  "manzil": "Chilonzor tumani, 39-uy (namuna)",
+  "manzil": "Bektemir tumani, 38-uy (namuna)",
   "namuna": true
  },
  {
   "id": 2,
-  "nom": "\"Oltin Market\" MChJ",
-  "stir": "999201411",
-  "soha": "oziq-ovqat",
-  "tuman": "Mirobod",
-  "lat": 41.28809,
-  "lng": 69.29834,
-  "manzil": "Mirobod tumani, 29-uy (namuna)",
+  "nom": "\"Ziyo Farm\" MChJ",
+  "stir": "999887758",
+  "soha": "dorixona",
+  "tuman": "Uchtepa",
+  "lat": 41.2931,
+  "lng": 69.18197,
+  "manzil": "Uchtepa tumani, 37-uy (namuna)",
   "namuna": true
  },
  {
   "id": 3,
-  "nom": "\"Nur Express\" MChJ",
-  "stir": "999206371",
-  "soha": "onlayn savdo",
-  "tuman": "Yakkasaroy",
-  "lat": 41.27837,
-  "lng": 69.27475,
-  "manzil": "Yakkasaroy tumani, 1-uy (namuna)",
+  "nom": "\"Bunyod Market\" MChJ",
+  "stir": "999846862",
+  "soha": "oziq-ovqat",
+  "tuman": "Bektemir",
+  "lat": 41.20944,
+  "lng": 69.34429,
+  "manzil": "Bektemir tumani, 18-uy (namuna)",
   "namuna": true
  },
  {
   "id": 4,
-  "nom": "\"Diyor Express\" MChJ",
-  "stir": "999282527",
-  "soha": "onlayn savdo",
-  "tuman": "Uchtepa",
-  "lat": 41.28803,
-  "lng": 69.18002,
-  "manzil": "Uchtepa tumani, 13-uy (namuna)",
+  "nom": "\"Ishonch Farm\" MChJ",
+  "stir": "999319710",
+  "soha": "dorixona",
+  "tuman": "Mirobod",
+  "lat": 41.28664,
+  "lng": 69.29822,
+  "manzil": "Mirobod tumani, 34-uy (namuna)",
   "namuna": true
  },
  {
   "id": 5,
-  "nom": "\"Mehr Shop\" MChJ",
-  "stir": "999352901",
-  "soha": "onlayn savdo",
-  "tuman": "Chilonzor",
-  "lat": 41.28733,
-  "lng": 69.19215,
-  "manzil": "Chilonzor tumani, 20-uy (namuna)",
+  "nom": "\"Orzu Bozor savdo\" MChJ",
+  "stir": "999394914",
+  "soha": "bozor",
+  "tuman": "Yashnobod",
+  "lat": 41.27768,
+  "lng": 69.35511,
+  "manzil": "Yashnobod tumani, 11-uy (namuna)",
   "namuna": true
  },
  {
   "id": 6,
-  "nom": "\"Do'stlik Texnika\" MChJ",
-  "stir": "999243703",
-  "soha": "elektronika",
-  "tuman": "Yangihayot",
-  "lat": 41.20432,
-  "lng": 69.23923,
-  "manzil": "Yangihayot tumani, 25-uy (namuna)",
+  "nom": "\"Mehr Qurilish mollari\" MChJ",
+  "stir": "999869230",
+  "soha": "qurilish",
+  "tuman": "Bektemir",
+  "lat": 41.20668,
+  "lng": 69.33973,
+  "manzil": "Bektemir tumani, 32-uy (namuna)",
   "namuna": true
  },
  {
   "id": 7,
-  "nom": "\"Sarbon Savdo\" MChJ",
-  "stir": "999606460",
-  "soha": "oziq-ovqat",
-  "tuman": "Uchtepa",
-  "lat": 41.30183,
-  "lng": 69.18262,
-  "manzil": "Uchtepa tumani, 33-uy (namuna)",
+  "nom": "\"Samo Farm\" MChJ",
+  "stir": "999765191",
+  "soha": "dorixona",
+  "tuman": "Shayxontohur",
+  "lat": 41.31965,
+  "lng": 69.21574,
+  "manzil": "Shayxontohur tumani, 2-uy (namuna)",
   "namuna": true
  },
  {
   "id": 8,
+  "nom": "\"Yangi Stroy\" MChJ",
+  "stir": "999811927",
+  "soha": "qurilish",
+  "tuman": "Sergeli",
+  "lat": 41.22105,
+  "lng": 69.22257,
+  "manzil": "Sergeli tumani, 13-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 9,
+  "nom": "\"Diyor Oshxona\" MChJ",
+  "stir": "999434631",
+  "soha": "kafe",
+  "tuman": "Mirobod",
+  "lat": 41.28368,
+  "lng": 69.26227,
+  "manzil": "Mirobod tumani, 17-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 10,
+  "nom": "\"Mehr Market\" MChJ",
+  "stir": "999760045",
+  "soha": "oziq-ovqat",
+  "tuman": "Olmazor",
+  "lat": 41.33042,
+  "lng": 69.21748,
+  "manzil": "Olmazor tumani, 39-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 11,
+  "nom": "\"Tez Savdo rastasi\" MChJ",
+  "stir": "999247843",
+  "soha": "bozor",
+  "tuman": "Uchtepa",
+  "lat": 41.2891,
+  "lng": 69.18016,
+  "manzil": "Uchtepa tumani, 25-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 12,
+  "nom": "\"Oltin Qurilish mollari\" MChJ",
+  "stir": "999205675",
+  "soha": "qurilish",
+  "tuman": "Shayxontohur",
+  "lat": 41.31191,
+  "lng": 69.24414,
+  "manzil": "Shayxontohur tumani, 10-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 13,
+  "nom": "\"Diyor Supermarket\" MChJ",
+  "stir": "999884295",
+  "soha": "oziq-ovqat",
+  "tuman": "Mirobod",
+  "lat": 41.28901,
+  "lng": 69.28433,
+  "manzil": "Mirobod tumani, 24-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 14,
+  "nom": "\"Orzu Farm\" MChJ",
+  "stir": "999782352",
+  "soha": "dorixona",
+  "tuman": "Yakkasaroy",
+  "lat": 41.28079,
+  "lng": 69.23886,
+  "manzil": "Yakkasaroy tumani, 18-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 15,
+  "nom": "\"Oila Digital\" MChJ",
+  "stir": "999460987",
+  "soha": "elektronika",
+  "tuman": "Uchtepa",
+  "lat": 41.30422,
+  "lng": 69.17724,
+  "manzil": "Uchtepa tumani, 9-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 16,
+  "nom": "\"Diyor Texnika\" MChJ",
+  "stir": "999623129",
+  "soha": "elektronika",
+  "tuman": "Yunusobod",
+  "lat": 41.37416,
+  "lng": 69.27297,
+  "manzil": "Yunusobod tumani, 10-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 17,
+  "nom": "\"Saxovat Fastfud\" MChJ",
+  "stir": "999618414",
+  "soha": "kafe",
+  "tuman": "Yunusobod",
+  "lat": 41.35283,
+  "lng": 69.29795,
+  "manzil": "Yunusobod tumani, 31-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 18,
+  "nom": "\"Bahor Express\" MChJ",
+  "stir": "999824504",
+  "soha": "onlayn savdo",
+  "tuman": "Mirzo Ulug'bek",
+  "lat": 41.34605,
+  "lng": 69.35265,
+  "manzil": "Mirzo Ulug'bek tumani, 35-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 19,
+  "nom": "\"Shifo Maishiy texnika\" MChJ",
+  "stir": "999882029",
+  "soha": "maishiy texnika",
+  "tuman": "Yashnobod",
+  "lat": 41.29708,
+  "lng": 69.35142,
+  "manzil": "Yashnobod tumani, 1-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 20,
+  "nom": "\"Oila Oziq-ovqat\" MChJ",
+  "stir": "999448881",
+  "soha": "oziq-ovqat",
+  "tuman": "Yakkasaroy",
+  "lat": 41.27401,
+  "lng": 69.27427,
+  "manzil": "Yakkasaroy tumani, 6-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 21,
+  "nom": "\"Do'stlik Oshxona\" MChJ",
+  "stir": "999530363",
+  "soha": "kafe",
+  "tuman": "Shayxontohur",
+  "lat": 41.31497,
+  "lng": 69.24344,
+  "manzil": "Shayxontohur tumani, 26-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 22,
+  "nom": "\"Ishonch Xizmat\" MChJ",
+  "stir": "999776850",
+  "soha": "xizmatlar",
+  "tuman": "Chilonzor",
+  "lat": 41.28753,
+  "lng": 69.20096,
+  "manzil": "Chilonzor tumani, 35-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 23,
+  "nom": "\"Sarbon Kiyim\" MChJ",
+  "stir": "999742212",
+  "soha": "kiyim",
+  "tuman": "Uchtepa",
+  "lat": 41.30492,
+  "lng": 69.17407,
+  "manzil": "Uchtepa tumani, 24-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 24,
+  "nom": "\"Saxovat Supermarket\" MChJ",
+  "stir": "999113508",
+  "soha": "oziq-ovqat",
+  "tuman": "Yangihayot",
+  "lat": 41.20984,
+  "lng": 69.25082,
+  "manzil": "Yangihayot tumani, 26-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 25,
+  "nom": "\"Shifo Express\" MChJ",
+  "stir": "999948520",
+  "soha": "onlayn savdo",
+  "tuman": "Yashnobod",
+  "lat": 41.28,
+  "lng": 69.35651,
+  "manzil": "Yashnobod tumani, 8-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 26,
+  "nom": "\"Do'stlik Mini-market\" MChJ",
+  "stir": "999256894",
+  "soha": "oziq-ovqat",
+  "tuman": "Yangihayot",
+  "lat": 41.18818,
+  "lng": 69.24979,
+  "manzil": "Yangihayot tumani, 31-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 27,
+  "nom": "\"Do'stlik Kafe\" MChJ",
+  "stir": "999121205",
+  "soha": "kafe",
+  "tuman": "Sergeli",
+  "lat": 41.23193,
+  "lng": 69.21827,
+  "manzil": "Sergeli tumani, 5-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 28,
+  "nom": "\"Oltin Online\" MChJ",
+  "stir": "999166127",
+  "soha": "onlayn savdo",
+  "tuman": "Olmazor",
+  "lat": 41.33212,
+  "lng": 69.23094,
+  "manzil": "Olmazor tumani, 4-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 29,
+  "nom": "\"Do'stlik Savdo\" MChJ",
+  "stir": "999432554",
+  "soha": "oziq-ovqat",
+  "tuman": "Shayxontohur",
+  "lat": 41.32557,
+  "lng": 69.23655,
+  "manzil": "Shayxontohur tumani, 8-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 30,
+  "nom": "\"Shifo Texnika\" MChJ",
+  "stir": "999619516",
+  "soha": "elektronika",
+  "tuman": "Shayxontohur",
+  "lat": 41.33782,
+  "lng": 69.22631,
+  "manzil": "Shayxontohur tumani, 4-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 31,
+  "nom": "\"Yangi Savdo rastasi\" MChJ",
+  "stir": "999116201",
+  "soha": "bozor",
+  "tuman": "Shayxontohur",
+  "lat": 41.33734,
+  "lng": 69.20729,
+  "manzil": "Shayxontohur tumani, 26-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 32,
+  "nom": "\"Samo Servis\" MChJ",
+  "stir": "999618260",
+  "soha": "xizmatlar",
+  "tuman": "Olmazor",
+  "lat": 41.3562,
+  "lng": 69.19953,
+  "manzil": "Olmazor tumani, 19-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 33,
+  "nom": "\"Nur Dorixona\" MChJ",
+  "stir": "999356272",
+  "soha": "dorixona",
+  "tuman": "Chilonzor",
+  "lat": 41.28418,
+  "lng": 69.18475,
+  "manzil": "Chilonzor tumani, 22-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 34,
+  "nom": "\"Barakali Style\" MChJ",
+  "stir": "999129351",
+  "soha": "kiyim",
+  "tuman": "Uchtepa",
+  "lat": 41.28781,
+  "lng": 69.18174,
+  "manzil": "Uchtepa tumani, 1-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 35,
+  "nom": "\"Barakali Stroy\" MChJ",
+  "stir": "999774027",
+  "soha": "qurilish",
+  "tuman": "Yangihayot",
+  "lat": 41.21033,
+  "lng": 69.2749,
+  "manzil": "Yangihayot tumani, 3-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 36,
   "nom": "\"Orzu Market\" MChJ",
   "stir": "999788906",
   "soha": "oziq-ovqat",
@@ -88,7 +396,7 @@
   "namuna": true
  },
  {
-  "id": 9,
+  "id": 37,
   "nom": "\"Orzu Oziq-ovqat\" MChJ",
   "stir": "999798982",
   "soha": "oziq-ovqat",
@@ -99,7 +407,7 @@
   "namuna": true
  },
  {
-  "id": 10,
+  "id": 38,
   "nom": "\"Ishonch Savdo\" MChJ",
   "stir": "999465330",
   "soha": "oziq-ovqat",
@@ -110,7 +418,7 @@
   "namuna": true
  },
  {
-  "id": 11,
+  "id": 39,
   "nom": "\"Mehr Style\" MChJ",
   "stir": "999923208",
   "soha": "kiyim",
@@ -121,54 +429,43 @@
   "namuna": true
  },
  {
-  "id": 12,
-  "nom": "\"Ishonch Farm\" MChJ",
-  "stir": "999922433",
+  "id": 40,
+  "nom": "\"Zamin Farm\" MChJ",
+  "stir": "999704779",
   "soha": "dorixona",
-  "tuman": "Mirzo Ulug'bek",
-  "lat": 41.33884,
-  "lng": 69.35311,
-  "manzil": "Mirzo Ulug'bek tumani, 38-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 13,
-  "nom": "\"Samo Qurilish mollari\" MChJ",
-  "stir": "999428260",
-  "soha": "qurilish",
-  "tuman": "Bektemir",
-  "lat": 41.19521,
-  "lng": 69.35437,
-  "manzil": "Bektemir tumani, 1-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 14,
-  "nom": "\"Nur Savdo\" MChJ",
-  "stir": "999960364",
-  "soha": "oziq-ovqat",
   "tuman": "Uchtepa",
-  "lat": 41.27894,
-  "lng": 69.16544,
-  "manzil": "Uchtepa tumani, 27-uy (namuna)",
+  "lat": 41.2832,
+  "lng": 69.16177,
+  "manzil": "Uchtepa tumani, 32-uy (namuna)",
   "namuna": true
  },
  {
-  "id": 15,
-  "nom": "\"Oltin Savdo\" MChJ",
-  "stir": "999671009",
-  "soha": "oziq-ovqat",
+  "id": 41,
+  "nom": "\"Baraka Texnika\" MChJ",
+  "stir": "999243730",
+  "soha": "elektronika",
+  "tuman": "Chilonzor",
+  "lat": 41.27833,
+  "lng": 69.18622,
+  "manzil": "Chilonzor tumani, 26-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 42,
+  "nom": "\"Zamin Texnika\" MChJ",
+  "stir": "999315582",
+  "soha": "elektronika",
   "tuman": "Yakkasaroy",
-  "lat": 41.30118,
-  "lng": 69.25072,
-  "manzil": "Yakkasaroy tumani, 28-uy (namuna)",
+  "lat": 41.2876,
+  "lng": 69.26377,
+  "manzil": "Yakkasaroy tumani, 34-uy (namuna)",
   "namuna": true
  },
  {
-  "id": 16,
-  "nom": "\"Oila Supermarket\" MChJ",
+  "id": 43,
+  "nom": "\"Oila Express\" MChJ",
   "stir": "999732716",
-  "soha": "oziq-ovqat",
+  "soha": "onlayn savdo",
   "tuman": "Bektemir",
   "lat": 41.19113,
   "lng": 69.3443,
@@ -176,7 +473,7 @@
   "namuna": true
  },
  {
-  "id": 17,
+  "id": 44,
   "nom": "\"Bunyod Oshxona\" MChJ",
   "stir": "999872983",
   "soha": "kafe",
@@ -187,7 +484,7 @@
   "namuna": true
  },
  {
-  "id": 18,
+  "id": 45,
   "nom": "\"Do'stlik Farm\" MChJ",
   "stir": "999399703",
   "soha": "dorixona",
@@ -198,7 +495,7 @@
   "namuna": true
  },
  {
-  "id": 19,
+  "id": 46,
   "nom": "\"Orzu Express\" MChJ",
   "stir": "999588767",
   "soha": "onlayn savdo",
@@ -209,7 +506,7 @@
   "namuna": true
  },
  {
-  "id": 20,
+  "id": 47,
   "nom": "\"Baraka Servis\" MChJ",
   "stir": "999772848",
   "soha": "xizmatlar",
@@ -220,7 +517,7 @@
   "namuna": true
  },
  {
-  "id": 21,
+  "id": 48,
   "nom": "\"Bahor Digital\" MChJ",
   "stir": "999212873",
   "soha": "elektronika",
@@ -231,7 +528,7 @@
   "namuna": true
  },
  {
-  "id": 22,
+  "id": 49,
   "nom": "\"Orzu Mini-market\" MChJ",
   "stir": "999783428",
   "soha": "oziq-ovqat",
@@ -242,7 +539,7 @@
   "namuna": true
  },
  {
-  "id": 23,
+  "id": 50,
   "nom": "\"Mehr Mini-market\" MChJ",
   "stir": "999110796",
   "soha": "oziq-ovqat",
@@ -253,7 +550,7 @@
   "namuna": true
  },
  {
-  "id": 24,
+  "id": 51,
   "nom": "\"Bahor Online\" MChJ",
   "stir": "999826339",
   "soha": "onlayn savdo",
@@ -264,7 +561,7 @@
   "namuna": true
  },
  {
-  "id": 25,
+  "id": 52,
   "nom": "\"Ziyo Oziq-ovqat\" MChJ",
   "stir": "999525233",
   "soha": "oziq-ovqat",
@@ -275,7 +572,7 @@
   "namuna": true
  },
  {
-  "id": 26,
+  "id": 53,
   "nom": "\"Barakali Mini-market\" MChJ",
   "stir": "999737737",
   "soha": "oziq-ovqat",
@@ -286,7 +583,7 @@
   "namuna": true
  },
  {
-  "id": 27,
+  "id": 54,
   "nom": "\"Mehr Savdo\" MChJ",
   "stir": "999526844",
   "soha": "oziq-ovqat",
@@ -297,7 +594,7 @@
   "namuna": true
  },
  {
-  "id": 28,
+  "id": 55,
   "nom": "\"Baraka Style\" MChJ",
   "stir": "999587602",
   "soha": "kiyim",
@@ -308,7 +605,7 @@
   "namuna": true
  },
  {
-  "id": 29,
+  "id": 56,
   "nom": "\"Nur Market\" MChJ",
   "stir": "999339461",
   "soha": "oziq-ovqat",
@@ -319,7 +616,7 @@
   "namuna": true
  },
  {
-  "id": 30,
+  "id": 57,
   "nom": "\"Orzu Xizmat\" MChJ",
   "stir": "999942372",
   "soha": "xizmatlar",
@@ -330,7 +627,7 @@
   "namuna": true
  },
  {
-  "id": 31,
+  "id": 58,
   "nom": "\"Yangi Oziq-ovqat\" MChJ",
   "stir": "999675175",
   "soha": "oziq-ovqat",
@@ -341,7 +638,7 @@
   "namuna": true
  },
  {
-  "id": 32,
+  "id": 59,
   "nom": "\"Tez Kafe\" MChJ",
   "stir": "999313896",
   "soha": "kafe",
@@ -352,7 +649,7 @@
   "namuna": true
  },
  {
-  "id": 33,
+  "id": 60,
   "nom": "\"Barakali Kiyim\" MChJ",
   "stir": "999621678",
   "soha": "kiyim",
@@ -363,7 +660,7 @@
   "namuna": true
  },
  {
-  "id": 34,
+  "id": 61,
   "nom": "\"Shifo Dorixona\" MChJ",
   "stir": "999850882",
   "soha": "dorixona",
@@ -374,7 +671,7 @@
   "namuna": true
  },
  {
-  "id": 35,
+  "id": 62,
   "nom": "\"Saxovat Digital\" MChJ",
   "stir": "999363541",
   "soha": "elektronika",
@@ -385,7 +682,7 @@
   "namuna": true
  },
  {
-  "id": 36,
+  "id": 63,
   "nom": "\"Do'stlik Digital\" MChJ",
   "stir": "999981579",
   "soha": "elektronika",
@@ -396,7 +693,7 @@
   "namuna": true
  },
  {
-  "id": 37,
+  "id": 64,
   "nom": "\"Baraka Moda\" MChJ",
   "stir": "999329683",
   "soha": "kiyim",
@@ -407,7 +704,7 @@
   "namuna": true
  },
  {
-  "id": 38,
+  "id": 65,
   "nom": "\"Samo Kafe\" MChJ",
   "stir": "999462039",
   "soha": "kafe",
@@ -418,7 +715,7 @@
   "namuna": true
  },
  {
-  "id": 39,
+  "id": 66,
   "nom": "\"Do'stlik Market\" MChJ",
   "stir": "999327764",
   "soha": "oziq-ovqat",
@@ -429,7 +726,7 @@
   "namuna": true
  },
  {
-  "id": 40,
+  "id": 67,
   "nom": "\"Do'stlik Supermarket\" MChJ",
   "stir": "999900137",
   "soha": "oziq-ovqat",
@@ -440,7 +737,7 @@
   "namuna": true
  },
  {
-  "id": 41,
+  "id": 68,
   "nom": "\"Ishonch Express\" MChJ",
   "stir": "999678399",
   "soha": "onlayn savdo",
@@ -451,7 +748,7 @@
   "namuna": true
  },
  {
-  "id": 42,
+  "id": 69,
   "nom": "\"Sarbon Savdo rastasi\" MChJ",
   "stir": "999344966",
   "soha": "bozor",
@@ -462,7 +759,7 @@
   "namuna": true
  },
  {
-  "id": 43,
+  "id": 70,
   "nom": "\"Shifo Mini-market\" MChJ",
   "stir": "999119513",
   "soha": "oziq-ovqat",
@@ -473,7 +770,7 @@
   "namuna": true
  },
  {
-  "id": 44,
+  "id": 71,
   "nom": "\"Nur Oshxona\" MChJ",
   "stir": "999705273",
   "soha": "kafe",
@@ -484,7 +781,7 @@
   "namuna": true
  },
  {
-  "id": 45,
+  "id": 72,
   "nom": "\"Bunyod Savdo\" MChJ",
   "stir": "999918277",
   "soha": "oziq-ovqat",
@@ -495,7 +792,7 @@
   "namuna": true
  },
  {
-  "id": 46,
+  "id": 73,
   "nom": "\"Oila Savdo\" MChJ",
   "stir": "999841261",
   "soha": "oziq-ovqat",
@@ -506,7 +803,7 @@
   "namuna": true
  },
  {
-  "id": 47,
+  "id": 74,
   "nom": "\"Zamin Oshxona\" MChJ",
   "stir": "999665157",
   "soha": "kafe",
@@ -517,7 +814,7 @@
   "namuna": true
  },
  {
-  "id": 48,
+  "id": 75,
   "nom": "\"Baraka Bozor savdo\" MChJ",
   "stir": "999445910",
   "soha": "bozor",
@@ -528,7 +825,7 @@
   "namuna": true
  },
  {
-  "id": 49,
+  "id": 76,
   "nom": "\"Samo Oshxona\" MChJ",
   "stir": "999999837",
   "soha": "kafe",
@@ -539,7 +836,7 @@
   "namuna": true
  },
  {
-  "id": 50,
+  "id": 77,
   "nom": "\"Oltin Elektron\" MChJ",
   "stir": "999131069",
   "soha": "elektronika",
@@ -550,7 +847,7 @@
   "namuna": true
  },
  {
-  "id": 51,
+  "id": 78,
   "nom": "\"Bahor Kafe\" MChJ",
   "stir": "999484870",
   "soha": "kafe",
@@ -561,7 +858,7 @@
   "namuna": true
  },
  {
-  "id": 52,
+  "id": 79,
   "nom": "\"Baraka Texno\" MChJ",
   "stir": "999504913",
   "soha": "maishiy texnika",
@@ -572,54 +869,54 @@
   "namuna": true
  },
  {
-  "id": 53,
-  "nom": "\"Saxovat Supermarket\" MChJ",
-  "stir": "999184708",
+  "id": 80,
+  "nom": "\"Oila Mini-market\" MChJ",
+  "stir": "999557884",
   "soha": "oziq-ovqat",
-  "tuman": "Chilonzor",
-  "lat": 41.26023,
-  "lng": 69.22478,
-  "manzil": "Chilonzor tumani, 28-uy (namuna)",
+  "tuman": "Mirobod",
+  "lat": 41.29303,
+  "lng": 69.26269,
+  "manzil": "Mirobod tumani, 21-uy (namuna)",
   "namuna": true
  },
  {
-  "id": 54,
-  "nom": "\"Nur Online\" MChJ",
-  "stir": "999177800",
+  "id": 81,
+  "nom": "\"Bunyod Elektron\" MChJ",
+  "stir": "999233981",
+  "soha": "elektronika",
+  "tuman": "Shayxontohur",
+  "lat": 41.31423,
+  "lng": 69.23461,
+  "manzil": "Shayxontohur tumani, 36-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 82,
+  "nom": "\"Yangi Express\" MChJ",
+  "stir": "999141243",
   "soha": "onlayn savdo",
+  "tuman": "Yangihayot",
+  "lat": 41.18278,
+  "lng": 69.27408,
+  "manzil": "Yangihayot tumani, 18-uy (namuna)",
+  "namuna": true
+ },
+ {
+  "id": 83,
+  "nom": "\"Barakali Market\" MChJ",
+  "stir": "999623862",
+  "soha": "oziq-ovqat",
   "tuman": "Olmazor",
-  "lat": 41.3481,
-  "lng": 69.20329,
-  "manzil": "Olmazor tumani, 19-uy (namuna)",
+  "lat": 41.36191,
+  "lng": 69.20297,
+  "manzil": "Olmazor tumani, 27-uy (namuna)",
   "namuna": true
  },
  {
-  "id": 55,
-  "nom": "\"Ziyo Mini-market\" MChJ",
-  "stir": "999871421",
-  "soha": "oziq-ovqat",
-  "tuman": "Yakkasaroy",
-  "lat": 41.29288,
-  "lng": 69.23495,
-  "manzil": "Yakkasaroy tumani, 11-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 56,
-  "nom": "\"Barakali Oshxona\" MChJ",
-  "stir": "999479798",
-  "soha": "kafe",
-  "tuman": "Chilonzor",
-  "lat": 41.27559,
-  "lng": 69.21258,
-  "manzil": "Chilonzor tumani, 1-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 57,
-  "nom": "\"Orzu Online\" MChJ",
+  "id": 84,
+  "nom": "\"Orzu Texnika\" MChJ",
   "stir": "999654527",
-  "soha": "onlayn savdo",
+  "soha": "elektronika",
   "tuman": "Mirzo Ulug'bek",
   "lat": 41.33947,
   "lng": 69.32858,
@@ -627,7 +924,7 @@
   "namuna": true
  },
  {
-  "id": 58,
+  "id": 85,
   "nom": "\"Saxovat Mini-market\" MChJ",
   "stir": "999168623",
   "soha": "oziq-ovqat",
@@ -638,7 +935,7 @@
   "namuna": true
  },
  {
-  "id": 59,
+  "id": 86,
   "nom": "\"Baraka Savdo rastasi\" MChJ",
   "stir": "999538479",
   "soha": "bozor",
@@ -649,7 +946,7 @@
   "namuna": true
  },
  {
-  "id": 60,
+  "id": 87,
   "nom": "\"Sarbon Oziq-ovqat\" MChJ",
   "stir": "999483352",
   "soha": "oziq-ovqat",
@@ -660,7 +957,7 @@
   "namuna": true
  },
  {
-  "id": 61,
+  "id": 88,
   "nom": "\"Orzu Digital\" MChJ",
   "stir": "999588519",
   "soha": "elektronika",
@@ -671,7 +968,7 @@
   "namuna": true
  },
  {
-  "id": 62,
+  "id": 89,
   "nom": "\"Bahor Savdo rastasi\" MChJ",
   "stir": "999200046",
   "soha": "bozor",
@@ -682,7 +979,7 @@
   "namuna": true
  },
  {
-  "id": 63,
+  "id": 90,
   "nom": "\"Do'stlik Online\" MChJ",
   "stir": "999651241",
   "soha": "onlayn savdo",
@@ -690,303 +987,6 @@
   "lat": 41.35318,
   "lng": 69.32056,
   "manzil": "Mirzo Ulug'bek tumani, 6-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 64,
-  "nom": "\"Samo Digital\" MChJ",
-  "stir": "999337230",
-  "soha": "elektronika",
-  "tuman": "Mirobod",
-  "lat": 41.28758,
-  "lng": 69.28497,
-  "manzil": "Mirobod tumani, 8-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 65,
-  "nom": "\"Oila Shop\" MChJ",
-  "stir": "999446696",
-  "soha": "onlayn savdo",
-  "tuman": "Shayxontohur",
-  "lat": 41.30558,
-  "lng": 69.21397,
-  "manzil": "Shayxontohur tumani, 10-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 66,
-  "nom": "\"Ziyo Kafe\" MChJ",
-  "stir": "999235413",
-  "soha": "kafe",
-  "tuman": "Yakkasaroy",
-  "lat": 41.29015,
-  "lng": 69.25966,
-  "manzil": "Yakkasaroy tumani, 2-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 67,
-  "nom": "\"Baraka Texnika\" MChJ",
-  "stir": "999540310",
-  "soha": "elektronika",
-  "tuman": "Mirzo Ulug'bek",
-  "lat": 41.33188,
-  "lng": 69.34861,
-  "manzil": "Mirzo Ulug'bek tumani, 7-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 68,
-  "nom": "\"Nur Fastfud\" MChJ",
-  "stir": "999622014",
-  "soha": "kafe",
-  "tuman": "Yangihayot",
-  "lat": 41.20684,
-  "lng": 69.2671,
-  "manzil": "Yangihayot tumani, 40-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 69,
-  "nom": "\"Baraka Stroy\" MChJ",
-  "stir": "999234178",
-  "soha": "qurilish",
-  "tuman": "Yashnobod",
-  "lat": 41.29075,
-  "lng": 69.35931,
-  "manzil": "Yashnobod tumani, 11-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 70,
-  "nom": "\"Barakali Texno\" MChJ",
-  "stir": "999286100",
-  "soha": "maishiy texnika",
-  "tuman": "Mirzo Ulug'bek",
-  "lat": 41.33024,
-  "lng": 69.32046,
-  "manzil": "Mirzo Ulug'bek tumani, 19-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 71,
-  "nom": "\"Bahor Bozor savdo\" MChJ",
-  "stir": "999719869",
-  "soha": "bozor",
-  "tuman": "Mirzo Ulug'bek",
-  "lat": 41.3497,
-  "lng": 69.34887,
-  "manzil": "Mirzo Ulug'bek tumani, 36-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 72,
-  "nom": "\"Bunyod Elektron\" MChJ",
-  "stir": "999950778",
-  "soha": "elektronika",
-  "tuman": "Chilonzor",
-  "lat": 41.26937,
-  "lng": 69.2155,
-  "manzil": "Chilonzor tumani, 11-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 73,
-  "nom": "\"Ishonch Market\" MChJ",
-  "stir": "999436909",
-  "soha": "oziq-ovqat",
-  "tuman": "Yangihayot",
-  "lat": 41.20433,
-  "lng": 69.27595,
-  "manzil": "Yangihayot tumani, 32-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 74,
-  "nom": "\"Samo Supermarket\" MChJ",
-  "stir": "999667370",
-  "soha": "oziq-ovqat",
-  "tuman": "Bektemir",
-  "lat": 41.19817,
-  "lng": 69.31659,
-  "manzil": "Bektemir tumani, 2-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 75,
-  "nom": "\"Ziyo Dorixona\" MChJ",
-  "stir": "999211491",
-  "soha": "dorixona",
-  "tuman": "Sergeli",
-  "lat": 41.22156,
-  "lng": 69.21468,
-  "manzil": "Sergeli tumani, 30-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 76,
-  "nom": "\"Ishonch Qurilish mollari\" MChJ",
-  "stir": "999844958",
-  "soha": "qurilish",
-  "tuman": "Uchtepa",
-  "lat": 41.28018,
-  "lng": 69.15486,
-  "manzil": "Uchtepa tumani, 19-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 77,
-  "nom": "\"Yangi Farm\" MChJ",
-  "stir": "999774986",
-  "soha": "dorixona",
-  "tuman": "Bektemir",
-  "lat": 41.20333,
-  "lng": 69.33087,
-  "manzil": "Bektemir tumani, 32-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 78,
-  "nom": "\"Do'stlik Maishiy texnika\" MChJ",
-  "stir": "999643453",
-  "soha": "maishiy texnika",
-  "tuman": "Mirzo Ulug'bek",
-  "lat": 41.34662,
-  "lng": 69.31353,
-  "manzil": "Mirzo Ulug'bek tumani, 15-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 79,
-  "nom": "\"Bahor Savdo\" MChJ",
-  "stir": "999972110",
-  "soha": "oziq-ovqat",
-  "tuman": "Yangihayot",
-  "lat": 41.18885,
-  "lng": 69.25154,
-  "manzil": "Yangihayot tumani, 40-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 80,
-  "nom": "\"Diyor Savdo\" MChJ",
-  "stir": "999689788",
-  "soha": "oziq-ovqat",
-  "tuman": "Uchtepa",
-  "lat": 41.28178,
-  "lng": 69.16819,
-  "manzil": "Uchtepa tumani, 26-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 81,
-  "nom": "\"Ziyo Xizmat\" MChJ",
-  "stir": "999115721",
-  "soha": "xizmatlar",
-  "tuman": "Mirzo Ulug'bek",
-  "lat": 41.33795,
-  "lng": 69.31598,
-  "manzil": "Mirzo Ulug'bek tumani, 9-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 82,
-  "nom": "\"Oltin Kafe\" MChJ",
-  "stir": "999615188",
-  "soha": "kafe",
-  "tuman": "Mirobod",
-  "lat": 41.31177,
-  "lng": 69.29585,
-  "manzil": "Mirobod tumani, 24-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 83,
-  "nom": "\"Bahor Texno\" MChJ",
-  "stir": "999989459",
-  "soha": "maishiy texnika",
-  "tuman": "Olmazor",
-  "lat": 41.34861,
-  "lng": 69.20074,
-  "manzil": "Olmazor tumani, 28-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 84,
-  "nom": "\"Bunyod Xizmat\" MChJ",
-  "stir": "999393107",
-  "soha": "xizmatlar",
-  "tuman": "Uchtepa",
-  "lat": 41.29006,
-  "lng": 69.17602,
-  "manzil": "Uchtepa tumani, 17-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 85,
-  "nom": "\"Ziyo Texnika\" MChJ",
-  "stir": "999470299",
-  "soha": "elektronika",
-  "tuman": "Yunusobod",
-  "lat": 41.36567,
-  "lng": 69.30032,
-  "manzil": "Yunusobod tumani, 9-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 86,
-  "nom": "\"Ishonch Stroy\" MChJ",
-  "stir": "999136475",
-  "soha": "qurilish",
-  "tuman": "Yangihayot",
-  "lat": 41.1836,
-  "lng": 69.24716,
-  "manzil": "Yangihayot tumani, 38-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 87,
-  "nom": "\"Tez Oshxona\" MChJ",
-  "stir": "999386579",
-  "soha": "kafe",
-  "tuman": "Yashnobod",
-  "lat": 41.3047,
-  "lng": 69.32367,
-  "manzil": "Yashnobod tumani, 23-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 88,
-  "nom": "\"Shifo Texnika\" MChJ",
-  "stir": "999306370",
-  "soha": "elektronika",
-  "tuman": "Yangihayot",
-  "lat": 41.21589,
-  "lng": 69.28197,
-  "manzil": "Yangihayot tumani, 26-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 89,
-  "nom": "\"Ishonch Xizmat\" MChJ",
-  "stir": "999216775",
-  "soha": "xizmatlar",
-  "tuman": "Uchtepa",
-  "lat": 41.30535,
-  "lng": 69.16918,
-  "manzil": "Uchtepa tumani, 28-uy (namuna)",
-  "namuna": true
- },
- {
-  "id": 90,
-  "nom": "\"Sarbon Texno\" MChJ",
-  "stir": "999727734",
-  "soha": "maishiy texnika",
-  "tuman": "Uchtepa",
-  "lat": 41.28046,
-  "lng": 69.18225,
-  "manzil": "Uchtepa tumani, 21-uy (namuna)",
   "namuna": true
  }
 ]
