@@ -123,11 +123,45 @@ TURLAR = {
 }
 
 ORGANLAR = {
-    "SES": "Sanitariya-epidemiologik nazorat (SES)",
-    "SOLIQ": "Soliq organlari",
-    "RAQOBAT": "Raqobat qo'mitasi — iste'molchilar huquqlari",
-    "OZSTANDART": "O'zstandart — texnik tartibga solish",
+    "SES": "Sanitariya-epidemiologik osoyishtalik va jamoat salomatligi qo'mitasi",
+    "SOLIQ": "Soliq qo'mitasi",
+    "RAQOBAT": "Raqobatni rivojlantirish va iste'molchilar huquqlarini himoya qilish qo'mitasi",
+    "OZSTANDART": "Texnik jihatdan tartibga solish agentligi (O'zstandart)",
 }
+
+# ---------------------------------------------------------------- mantiqiy tekshiruv uchun
+# asosli      — iste'molchi huquqi buzilgan, murojaat qilish o'rinli
+# arzimas     — jiddiy huquqbuzarlik emas: tushuntirish yoki sotuvchi bilan kelishish yetarli
+# tegishli_emas — iste'molchi huquqlari sohasiga kirmaydi
+ARZIMAS = [
+    "suv shishasida etiketka biroz yirtilgan ekan", "kassir salomlashmadi", "paket pullik ekan, 500 so'm olishdi",
+    "do'kon 10 daqiqa kech ochildi", "do'konda musiqa baland qo'yilgan", "sotuvchi telefonda gaplashib turdi, biroz kutdim",
+    "non biroz sovuq ekan", "kofe men xohlaganchalik issiq emas edi", "chegirma kartam esimdan chiqib qolgan, chegirma qilishmadi",
+    "javonda tovarlar tartibsiz terilgan", "do'konda konditsioner ishlamayapti, biroz issiq", "qaytim mayda tangalar bilan berildi",
+    "kassada navbat uzun edi", "sotuvchi rus tilida gapirdi", "suvning etiketkasi qiyshiq yopishtirilgan",
+    "mahsulot rasmda kattaroq ko'ringan edi, aslida biroz kichik", "olma biroz mayda ekan", "qadoq rangi boshqacha ekan",
+    "do'kon eshigi qattiq yopiladi", "sotuvchi jilmaymadi", "shokolad o'ramida bitta harf xato yozilgan",
+    "parkovka joyi yo'q ekan", "do'konda wi-fi yo'q", "sotuvchi qaytim berishda sekin harakat qildi",
+]
+TEGISHLI_EMAS = [
+    "qo'shnim kechasi shovqin qilyapti", "ishxonada maoshimni kechiktirishdi", "do'stim qarzini qaytarmayapti",
+    "ko'chada chiroq yonmayapti", "maktabda o'qituvchi baho qo'ymayapti", "uy egasi ijarani oshirdi",
+    "yo'lda chuqur bor, mashinam shikastlandi", "qo'shni mashinasini darvozam oldiga qo'yadi", "ish beruvchi ta'tilga chiqarmayapti",
+    "avtobus jadval bo'yicha kelmayapti", "suv kechasi o'chib qoldi", "internet tezligi pasaydi, operator javob bermaydi",
+    "turmush o'rtog'im bilan mulk taqsimotida kelisha olmayapmiz", "do'stim telefonimni olib qaytarmadi",
+]
+
+
+def asos_rows(base_rows):
+    out = [{"matn": r["matn"], "asos": "asosli"} for r in rnd.sample(base_rows, 700)]
+    for _ in range(420):
+        t = rnd.choice(KIRISH) + rnd.choice(ARZIMAS) + "." + rnd.choice(["", "", " Shikoyat qilmoqchiman.", " Chora ko'ring.", " Bu to'g'rimi?", " Juda norozi bo'ldim."])
+        out.append({"matn": noise(t.strip()[0].upper() + t.strip()[1:]), "asos": "arzimas"})
+    for _ in range(300):
+        t = rnd.choice(KIRISH) + rnd.choice(TEGISHLI_EMAS) + "." + rnd.choice(["", " Nima qilay?", " Shikoyat qilmoqchiman.", " Yordam bering."])
+        out.append({"matn": noise(t.strip()[0].upper() + t.strip()[1:]), "asos": "tegishli_emas"})
+    rnd.shuffle(out)
+    return out
 
 MAHSULOT = ["sut", "qatiq", "kolbasa", "pishloq", "non", "go'sht", "tovuq", "sharbat", "yogurt", "konserva", "shokolad",
             "bolalar ovqati", "tvorog", "qaymoq", "pechene", "baliq", "dori", "vitamin", "smetana", "muzqaymoq"]
@@ -247,6 +281,9 @@ def main(n=1800):
     with open(ROOT / "complaints_synth.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=["matn", "tur", "organ", "soha", "jiddiylik"])
         w.writeheader(); w.writerows(rows)
+    with open(ROOT / "validity_synth.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=["matn", "asos"])
+        w.writeheader(); w.writerows(asos_rows(rows))
     json.dump(bizneslar(), open(ROOT / "businesses.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     json.dump({"organlar": ORGANLAR, "turlar": {k: v[0] for k, v in TURLAR.items()}, "tumanlar": TUMANLAR},
               open(ROOT / "taxonomy.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)

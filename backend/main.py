@@ -5,18 +5,23 @@ Ishga tushirish:  uvicorn main:app --app-dir backend --reload
   /biz     — MChJ kabineti
   /panel   — Raqobat qo'mitasi monitoring paneli
 """
+import hashlib
 import json
+import secrets
 import time
 import uuid
 from pathlib import Path
+from urllib.parse import urlencode
 
+import httpx
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 import ai
 import config
 import db
+import hissiyot
 import knowledge
 import llm
 import voice
@@ -36,21 +41,35 @@ def dev(req: Request):
     return (req.headers.get("x-device") or "anon")[:64]
 
 
+def uid(req: Request):
+    return (req.headers.get("x-user") or "")[:64] or None
+
+
+def owner_where(req: Request):
+    u = uid(req)
+    return ("(user_id=? OR device=?)", (u, dev(req))) if u else ("device=?", (dev(req),))
+
+
 def public(c: dict) -> dict:
     c = dict(c)
     c.pop("device", None)
     return c
 
 
+def lk(lang):
+    return "uz" if lang in ("uz", "uzc") else lang if lang in ("ru", "en") else "uz"
+
+
 # ================================================================ umumiy
 @app.get("/api/health")
 def health():
-    return {"ok": True, "llm": llm.enabled(), "ovoz": voice.enabled(), "model": json.load(open(config.METRICS_PATH))["trained_at"]}
+    return {"ok": True, "llm": llm.enabled(), "ovoz": voice.enabled(), "oneid": bool(config.ONEID_CLIENT_ID),
+            "model": json.load(open(config.METRICS_PATH))["trained_at"], "qonunlar": len(knowledge.LAWS)}
 
 
 @app.get("/api/taxonomy")
 def taxonomy():
-    return {"organlar": ai.TAX["organlar"], "turlar": ai.TUR_NOMI, "tumanlar": list(ai.TAX["tumanlar"])}
+    return {"organlar": ai.TAX["organlar"], "qisqa": ai.ORGAN_QISQA, "turlar": ai.TUR_NOMI, "tumanlar": list(ai.TAX["tumanlar"])}
 
 
 @app.get("/api/huquqlar")
@@ -63,13 +82,98 @@ def classify(body: dict):
     return ai.classify(body.get("text", ""), body.get("ocr"))
 
 
+# ================================================================ OneID va tariflar
+SINTETIK = {"id": "oneid-demo-1", "fio": "Ismoilov Shohruhmirzo Avaz o'g'li", "tugilgan": "28.04.2005",
+            "manzil": "Samarqand viloyati, Ishtixon tumani", "jshshir": "sintetik (namuna)", "manba": "oneid-demo"}
+
+
+@app.get("/api/auth/oneid/start")
+def oneid_start():
+    """Haqiqiy OneID (sso.egov.uz) — ONEID_CLIENT_ID sozlangan bo'lsa. Aks holda demo rejim."""
+    if not config.ONEID_CLIENT_ID:
+        return {"demo": True}
+    state = secrets.token_urlsafe(16)
+    q = {"response_type": "one_code", "client_id": config.ONEID_CLIENT_ID, "redirect_uri": config.ONEID_REDIRECT,
+         "scope": config.ONEID_SCOPE, "state": state}
+    return {"url": f"{config.ONEID_URL}?{urlencode(q)}"}
+
+
+@app.get("/api/auth/oneid/callback")
+def oneid_callback(code: str, state: str = ""):
+    d = {"grant_type": "one_authorization_code", "client_id": config.ONEID_CLIENT_ID, "client_secret": config.ONEID_SECRET,
+         "code": code, "redirect_uri": config.ONEID_REDIRECT}
+    tok = httpx.post(config.ONEID_URL, data=d, timeout=30).json()
+    info = httpx.post(config.ONEID_URL, data={"grant_type": "one_access_token_identify", "client_id": config.ONEID_CLIENT_ID,
+                                              "client_secret": config.ONEID_SECRET, "access_token": tok.get("access_token"),
+                                              "scope": config.ONEID_SCOPE}, timeout=30).json()
+    fio = " ".join(x for x in (info.get("sur_name"), info.get("first_name"), info.get("mid_name")) if x)
+    u = db.user_upsert({"id": "oneid-" + str(info.get("pin") or info.get("user_id")), "fio": fio, "tugilgan": info.get("birth_date", ""),
+                        "manzil": info.get("per_adr", ""), "jshshir": info.get("pin", ""), "manba": "oneid"})
+    return RedirectResponse(f"/#oneid={u['id']}")
+
+
+@app.post("/api/auth/oneid/demo")
+def oneid_demo():
+    return db.user_upsert(dict(SINTETIK))
+
+
+@app.get("/api/me")
+def me(req: Request):
+    u = db.user_get(uid(req))
+    if not u:
+        raise HTTPException(401, "Kirilmagan")
+    return dict(u, plan_info=db.PLANS[u["plan"]])
+
+
+@app.get("/api/plans")
+def plans():
+    return {"plans": db.PLANS, "narx": db.NARX, "paket": db.QOSHIMCHA_PAKET,
+            "izoh": "Murojaat yuborish har doim bepul. Narxlar taxminiy (demo); to'lov — Click/Payme integratsiyasi keyingi bosqichda."}
+
+
+@app.post("/api/plan")
+def set_plan(body: dict, req: Request):
+    u = db.user_get(uid(req))
+    if not u:
+        raise HTTPException(401, "OneID orqali kiring")
+    p = body.get("plan")
+    if p not in db.PLANS:
+        raise HTTPException(400, "Noma'lum tarif")
+    with db.con() as c:
+        c.execute("UPDATE users SET plan=? WHERE id=?", (p, u["id"]))
+    return me(req)
+
+
+@app.post("/api/kredit/paket")
+def buy_pack(req: Request):
+    u = db.user_get(uid(req))
+    if not u:
+        raise HTTPException(401, "OneID orqali kiring")
+    with db.con() as c:
+        c.execute("UPDATE users SET kredit_sarf=MAX(0, kredit_sarf-?) WHERE id=?", (db.QOSHIMCHA_PAKET["kredit"], u["id"]))
+    return me(req)
+
+
+def need(req, amal, min_plan=None):
+    u = db.user_get(uid(req))
+    order = ["standart", "pro", "premium"]
+    if min_plan:
+        if not u:
+            raise HTTPException(401, "OneID orqali kiring")
+        if order.index(u["plan"]) < order.index(min_plan):
+            raise HTTPException(402, f"Bu imkoniyat {db.PLANS[min_plan]['nom']} tarifida")
+    if not db.spend(uid(req), amal):
+        raise HTTPException(402, "Kredit tugadi — tarifni oshiring yoki qo'shimcha paket oling")
+    return u
+
+
 # ================================================================ ovoz va suhbat
 @app.post("/api/stt")
 async def stt(audio: UploadFile = File(...), lang: str = Form("uz")):
     if not voice.enabled():
         raise HTTPException(503, "Ovoz xizmati sozlanmagan")
     data = await audio.read()
-    (config.UPLOADS / "oxirgi_ovoz.wav").write_bytes(data)  # tekshirish uchun: data/uploads/oxirgi_ovoz.wav
+    (config.UPLOADS / "oxirgi_ovoz.wav").write_bytes(data)
     try:
         return {"text": voice.stt(data, audio.filename, audio.content_type, lang)}
     except Exception as e:
@@ -90,42 +194,77 @@ def tts(body: dict):
 
 
 SHIKOYAT_SOZ = ("sot", "do'kon", "dokon", "chek", "muddat", "pul", "kafolat", "reklama", "taroz", "buyurtma", "qaytar", "buzil", "olmadi",
-                "bermadi", "aldad", "magazin", "market", "kafe", "сот", "чек", "муддат", "магазин", "продал", "чек", "shop", "store", "refund")
+                "bermadi", "aldad", "magazin", "market", "kafe", "сот", "чек", "муддат", "магазин", "продал", "shop", "store", "refund")
 
 
 @app.post("/api/chat")
-def chat(body: dict):
+def chat(body: dict, req: Request):
     hist = body.get("messages") or []
     lang = body.get("lang", "uz")
+    rejim = body.get("rejim", "bobo")
     q = next((m["content"] for m in reversed(hist) if m.get("role") == "user"), "")
-    items = knowledge.search(q, 3)
+    # 1) hayajon: faqat kerak bo'lganda avval tinchlantiramiz va qayta so'raymiz
+    h = hissiyot.baho(q, body.get("ovoz"))
+    if h["asabiy"] and not hissiyot.tinchlantirilganmi(hist):
+        return {"javob": hissiyot.TINCH[lk(lang)], "tinch": True, "hissiyot": h, "manbalar": [], "murojaat_taklifi": None}
+    need(req, "advokat" if rejim == "advokat" else "chat", "premium" if rejim == "advokat" else None)
+    # 2) qonun manbalari
+    items = knowledge.search_laws(q, 4)
     ctx = knowledge.context(q, items)
-    manbalar = [{"id": x["id"], "nom": x["uz"][0], "manba": x["manba"], "url": x.get("url"),
-                 "qisqa": "O'RQ-445, 25-modda" if x["id"] == "q25" else "Iste'molchilar huquqlarini himoya qilish to'g'risidagi Qonun"} for x in items]
-    # muammo bo'yicha ariza yuborish taklifi — o'zimizning model aniqlaydi
-    tav = None
-    cl = ai.classify(q) if len(q) > 12 else None
-    if cl and cl["ishonch"] >= 0.6 and any(w in q.lower() for w in SHIKOYAT_SOZ):
-        tav = {"matn": q, "yo_nalish": cl["yo_nalish"], "tur": cl["tur"], "tur_nomi": cl["tur_nomi"], "jiddiylik": cl["jiddiylik"]}
+    manbalar = [knowledge.as_source(x) for x in items]
+    # 3) mantiqiy tekshiruv va ariza taklifi (o'zimizning model)
+    tav, mt = None, None
+    if len(q) > 12:
+        cl = ai.classify(q)
+        mt = cl["mantiqiy"]
+        if mt["asos"] == "asosli" and cl["ishonch"] >= 0.6 and any(w in q.lower() for w in SHIKOYAT_SOZ):
+            tav = {"matn": q, "yo_nalish": cl["yo_nalish"], "tur": cl["tur"], "tur_nomi": cl["tur_nomi"], "jiddiylik": cl["jiddiylik"]}
+    kelishuv = ai.kelishuv_xabari(q) if mt and mt["asos"] == "arzimas" else None
+    if mt and mt["asos"] != "asosli":
+        manbalar = []
     if llm.enabled():
         try:
-            return {"javob": llm.chat(hist, lang, ctx), "manbalar": manbalar, "murojaat_taklifi": tav}
+            return {"javob": llm.chat(hist, lang, ctx, rejim), "manbalar": manbalar, "murojaat_taklifi": tav, "mantiqiy": mt, "kelishuv": kelishuv, "hissiyot": h}
         except Exception as e:
             print("chat xato:", e)
-    lk = "uz" if lang in ("uz", "uzc") else lang
-    if items:
-        x = items[0]
-        javob = x[lk][1] + " " + {"uz": "Qonuniy asos: ", "ru": "Правовое основание: ", "en": "Legal basis: "}[lk] + x["manba"] + "."
+    L = lk(lang)
+    if mt and mt["asos"] != "asosli":
+        javob = mt["izoh"] + {"uz": " Sotuvchiga yuborish uchun muloyim xat tayyorlab qo'ydim.", "ru": " Я подготовил вежливое сообщение продавцу.",
+                              "en": " I've prepared a polite note to the seller."}[L] * (mt["asos"] == "arzimas")
+    elif items:
+        x = manbalar[0]
+        javob = x["matn"][:500] + " " + {"uz": "Qonuniy asos: ", "ru": "Правовое основание: ", "en": "Legal basis: "}[L] + x["manba"] + "."
     else:
         javob = {"uz": "Savolingizni aniqroq yozing: nima sotib oldingiz va qanday muammo bo'ldi?",
-                 "ru": "Уточните вопрос: что вы купили и какая возникла проблема?", "en": "Please clarify: what did you buy and what went wrong?"}[lk]
+                 "ru": "Уточните вопрос: что вы купили и какая возникла проблема?", "en": "Please clarify: what did you buy and what went wrong?"}[L]
     if tav:
         javob += " " + {"uz": "Xohlasangiz, arizani shu yerning o'zida yuboramiz.", "ru": "Если хотите, отправим заявление прямо здесь.",
-                        "en": "If you like, we can file the complaint right here."}[lk]
-    return {"javob": javob, "manbalar": manbalar, "murojaat_taklifi": tav, "rejim": "baza"}
+                        "en": "If you like, we can file the complaint right here."}[L]
+    return {"javob": javob, "manbalar": manbalar, "murojaat_taklifi": tav, "mantiqiy": mt, "kelishuv": kelishuv, "hissiyot": h, "rejim": "baza"}
 
 
-# ================================================================ hujjat / rasm
+@app.post("/api/huquqiy-baho")
+def huquqiy_baho(body: dict, req: Request):
+    """Pro/Premium: arizaga huquqiy baho (Fuqarolik kodeksi va iste'molchi qonunlari asosida)."""
+    need(req, "huquqiy_baho", "pro")
+    text = body.get("text", "")
+    items = knowledge.search_laws(text + " fuqarolik kodeksi shartnoma zarar", 6)
+    cl = ai.classify(text, body.get("ocr"))
+    if llm.enabled():
+        try:
+            r = llm.huquqiy_baho(text, body.get("lang", "uz"), knowledge.context(text, items))
+            r["manbalar"] = [knowledge.as_source(x) for x in items]
+            return r
+        except Exception as e:
+            print("baho xato:", e)
+    return {"asoslilik": {"asosli": "yuqori" if cl["ishonch"] > .8 else "o'rta"}.get(cl["mantiqiy"]["asos"], "past"),
+            "xulosa": f"Model bahosi: {cl['tur_nomi']}, yo'naltirish — {', '.join(y['qisqa'] for y in cl['yo_nalish'])}.",
+            "qonuniy_asoslar": list(dict.fromkeys(knowledge.as_source(x)["manba"] for x in items))[:3],
+            "kerakli_dalillar": ["Chek yoki to'lov tasdig'i", "Tovar/yorliq rasmi", "Sotuvchi bilan yozishma"],
+            "tavsiya": "Avval sotuvchiga talabnoma yuboring; javob bo'lmasa, vakolatli organga ariza.", "manbalar": [knowledge.as_source(x) for x in items], "rejim": "baza"}
+
+
+# ================================================================ hujjat / rasm (dalillar)
 @app.post("/api/ocr")
 async def ocr(file: UploadFile = File(...)):
     data = await file.read()
@@ -134,18 +273,19 @@ async def ocr(file: UploadFile = File(...)):
     ext = Path(file.filename or "").suffix.lower() or (".pdf" if file.content_type == "application/pdf" else ".jpg")
     name = f"{uuid.uuid4().hex}{ext}"
     (config.UPLOADS / name).write_bytes(data)
+    dalil = {"fayl": name, "nom": file.filename, "sha256": hashlib.sha256(data).hexdigest(), "hajm": len(data), "vaqt": time.time(),
+             "turi": file.content_type}
     res = {"ok": False, "sabab": "llm_yoq"}
     if llm.enabled():
         try:
             res = llm.ocr(data, file.content_type or "image/jpeg")
         except Exception as e:
             res = {"ok": False, "sabab": str(e)[:200]}
-    return {"fayl": name, "ocr": res}
+    return {"fayl": name, "dalil": dalil, "ocr": res}
 
 
 @app.post("/api/ocr/manual")
 def ocr_manual(body: dict):
-    """LLM bo'lmasa yoki o'qilmasa — foydalanuvchi sanani o'zi kiritadi, hisobni kod qiladi."""
     return llm.enrich({"turi": body.get("turi", "yorliq"), "yaroqlilik_muddati": body.get("yaroqlilik_muddati"),
                        "fiskal": body.get("fiskal"), "ok": True, "qolda": True})
 
@@ -170,13 +310,22 @@ def businesses():
 
 
 # ================================================================ murojaat (iste'molchi)
+def _docs(text, res, b, dalillar, user):
+    c = {"text": text, "tur": res["tur"], "tur_nomi": res["tur_nomi"], "jiddiylik": res["jiddiylik"], "business": b, "dalillar": dalillar}
+    organ = res["organ"]
+    return knowledge.talabnoma(c, user), knowledge.murojaat(c, user, ai.TAX["organlar"][organ], db.boshqarma(organ))
+
+
 @app.post("/api/complaints/preview")
-def preview(body: dict):
+def preview(body: dict, req: Request):
     text = body.get("text", "")
     res = ai.classify(text, body.get("ocr"))
     b = db.BIZ_BY_ID.get(body.get("business_id"))
-    c = {"text": text, "tur": res["tur"], "business": b, "files": body.get("files") or []}
-    return {"ai": res, "soha": (b or {}).get("soha") or ai.soha_taxmin(text), "talabnoma": knowledge.talabnoma(c, body.get("ism", ""))}
+    user = db.user_get(uid(req))
+    tal, mur = _docs(text, res, b, body.get("dalillar") or [], user)
+    return {"ai": res, "soha": (b or {}).get("soha") or ai.soha_taxmin(text), "talabnoma": tal, "murojaat": mur,
+            "kelishuv": ai.kelishuv_xabari(text, (b or {}).get("nom", "")) if res["mantiqiy"]["asos"] == "arzimas" else None,
+            "user": user, "boshqarma": db.boshqarma(res["organ"]), "organ_nomi": ai.TAX["organlar"][res["organ"]]}
 
 
 @app.post("/api/complaints")
@@ -185,37 +334,68 @@ def create(body: dict, req: Request):
     if len(text) < 5:
         raise HTTPException(400, "Muammoni yozing yoki ayting")
     res = ai.classify(text, body.get("ocr"))
+    if res["mantiqiy"]["asos"] != "asosli" and not body.get("tasdiq"):
+        raise HTTPException(422, res["mantiqiy"]["izoh"])
+    user = db.user_get(uid(req))
     b = db.BIZ_BY_ID.get(body.get("business_id"))
+    dalillar = body.get("dalillar") or []
+    tal, mur = _docs(text, res, b, dalillar, user)
     now = time.time()
-    events = db.ev([], "yuborildi", "Murojaat ilova orqali yuborildi", now)
-    db.ev(events, "boshqarmada", config.HUDUDIY_BOSHQARMA + " qabul qildi", now + 1)
+    events = db.ev([], "yuborildi", "Ariza ilova orqali yuborildi" + (" (OneID tasdig'i bilan)" if user else ""), now)
+    if dalillar:
+        db.ev(events, "dalil", f"{len(dalillar)} ta dalil saqlandi (SHA-256 bilan muhrlandi)", now + .5)
+    db.ev(events, "boshqarmada", f"{ai.TAX['organlar']['RAQOBAT']} — {config.HUDUDIY_BOSHQARMA} qabul qildi", now + 1)
     db.ev(events, "organda", "Yo'naltirildi: " + ", ".join(y["qisqa"] for y in res["yo_nalish"]) + (f" · {b['nom']}ga xabar yuborildi" if b else ""), now + 2)
     tashqi = [y["qisqa"] for y in res["yo_nalish"] if y["organ"] != "RAQOBAT"]
     if tashqi:
-        db.ev(events, "xabar", f"Sizga xabar: murojaat vakolatli organga ({', '.join(tashqi)}) yuborildi — O'RQ-445, 25-modda (5 kunlik muddat)", now + 3)
+        db.ev(events, "xabar", f"Sizga xabar: ariza vakolatli organga ({', '.join(tashqi)}) yuborildi — O'RQ-445, 25-modda (5 kunlik muddat)", now + 3)
     with db.con() as c:
-        cid = db.insert(c, {"created": now, "device": dev(req), "lang": body.get("lang", "uz"), "text": text, "tur": res["tur"],
-                            "organ": res["organ"], "organlar": res["organlar"],
+        cid = db.insert(c, {"created": now, "device": dev(req), "user_id": user and user["id"], "lang": body.get("lang", "uz"), "text": text,
+                            "tur": res["tur"], "organ": res["organ"], "organlar": res["organlar"],
                             "soha": (b or {}).get("soha") or ai.soha_taxmin(text), "jiddiylik": res["jiddiylik"],
                             "ishonch": res["ishonch"], "ai": res, "business_id": b and b["id"], "tuman": (b or {}).get("tuman"),
                             "lat": body.get("lat") or (b or {}).get("lat"), "lng": body.get("lng") or (b or {}).get("lng"),
-                            "ocr": body.get("ocr"), "files": body.get("files") or [], "talabnoma": body.get("talabnoma"),
+                            "ocr": body.get("ocr"), "files": [d["fayl"] for d in dalillar], "dalillar": dalillar,
+                            "talabnoma": body.get("talabnoma") or tal, "murojaat": body.get("murojaat") or mur,
+                            "organ_nomi": ai.TAX["organlar"][res["organ"]], "boshqarma": db.boshqarma(res["organ"]),
                             "status": "organda", "events": events, "deadline": now + config.BIZ_JAVOB_SOAT * 3600,
-                            "yonaltirish_muddati": now + 5 * 86400, "yonaltirildi_at": now + 2})
+                            "yonaltirish_muddati": now + 5 * 86400, "yonaltirildi_at": now + 2, "korib_muddati": now + 15 * 86400})
     return public(db.get(cid))
 
 
 @app.get("/api/my")
 def my(req: Request):
-    return [public(c) for c in db.query("device=?", (dev(req),), 100)]
+    w, a = owner_where(req)
+    return [public(c) for c in db.query(w, a, 100)]
+
+
+def _own(cid, req):
+    c = db.get(cid)
+    u = uid(req)
+    if not c or not (c["device"] == dev(req) or (u and c.get("user_id") == u) or c["device"] == "demo"):
+        raise HTTPException(404)
+    return c
 
 
 @app.get("/api/complaints/{cid}")
 def one(cid: int, req: Request):
-    c = db.get(cid)
-    if not c or (c["device"] != dev(req) and c["device"] != "demo"):
-        raise HTTPException(404)
-    return public(c)
+    return public(_own(cid, req))
+
+
+@app.post("/api/complaints/{cid}/baho")
+def rate(cid: int, body: dict, req: Request):
+    """Hal bo'lgan murojaatni iste'molchi baholaydi — baho sotuvchi reytingiga ta'sir qiladi."""
+    c = _own(cid, req)
+    if c["status"] not in ("mchj_javob", "hal_qilindi"):
+        raise HTTPException(400, "Baholash murojaatga javob berilgandan keyin")
+    ball = int(body.get("ball", 0))
+    if not 1 <= ball <= 5:
+        raise HTTPException(400, "1 dan 5 gacha")
+    events = c["events"] or []
+    db.ev(events, "hal_qilindi" if body.get("yopish", True) else c["status"], f"Iste'molchi bahosi: {ball}/5")
+    db.update(cid, baho=ball, baho_izoh=(body.get("izoh") or "")[:500], baho_at=time.time(), events=events,
+              status="hal_qilindi" if body.get("yopish", True) else c["status"])
+    return public(db.get(cid))
 
 
 # ================================================================ MChJ kabineti
@@ -223,8 +403,13 @@ def one(cid: int, req: Request):
 def biz_inbox(bid: int):
     if bid not in db.BIZ_BY_ID:
         raise HTTPException(404)
-    items = [public(c) for c in db.query("business_id=?", (bid,), 200)]
-    return {"business": db.BIZ_BY_ID[bid], "items": items, "risk": db.risk_table()[bid], "javob_soat": config.BIZ_JAVOB_SOAT}
+    items = []
+    for c in db.query("business_id=?", (bid,), 200):
+        c = public(c)
+        for k in ("murojaat", "user_id"):  # shaxsiy ma'lumot sotuvchiga ko'rsatilmaydi
+            c.pop(k, None)
+        items.append(c)
+    return {"business": db.BIZ_BY_ID[bid], "items": items, "reyting": db.reputation_table()[bid], "javob_soat": config.BIZ_JAVOB_SOAT}
 
 
 @app.post("/api/biz/{bid}/reply/{cid}")
@@ -266,28 +451,30 @@ def panel_stats():
             "bugun": one_("SELECT COUNT(*) FROM complaints WHERE created>=?", now - 86400),
             "hal": one_("SELECT COUNT(*) FROM complaints WHERE status IN ('hal_qilindi','mchj_javob')"),
             "yuqori": one_("SELECT COUNT(*) FROM complaints WHERE jiddiylik='yuqori' AND status NOT IN ('hal_qilindi')"),
+            "baho": one_("SELECT ROUND(AVG(baho),2) FROM complaints WHERE baho IS NOT NULL"),
             "organ": dict(c.execute("SELECT organ, COUNT(*) FROM complaints GROUP BY organ").fetchall()),
             "tur": dict(c.execute("SELECT tur, COUNT(*) FROM complaints GROUP BY tur").fetchall()),
             "tuman": dict(c.execute("SELECT tuman, COUNT(*) FROM complaints WHERE tuman IS NOT NULL GROUP BY tuman").fetchall()),
             "kunlik": [one_("SELECT COUNT(*) FROM complaints WHERE created>=? AND created<?", now - (i + 1) * 86400, now - i * 86400) for i in range(13, -1, -1)],
+            "m28_otgan": one_("SELECT COUNT(*) FROM complaints WHERE korib_muddati<? AND status NOT IN ('hal_qilindi')", now),
         }
-    res["ogohlantirish"] = len(db.alerts())
-    # O'RQ-445, 25-modda: vakolatli organga 5 kunlik muddatda yuborish nazorati
-    m = {"muddatida": 0, "kechikkan": 0, "kutilmoqda": 0}
-    with db.con() as c:
+        m = {"muddatida": 0, "kechikkan": 0, "kutilmoqda": 0}
         for r in c.execute("SELECT yonaltirish_muddati d, yonaltirildi_at f FROM complaints WHERE yonaltirish_muddati IS NOT NULL"):
             if r["f"]:
                 m["muddatida" if r["f"] <= r["d"] else "kechikkan"] += 1
             else:
                 m["kechikkan" if now > r["d"] else "kutilmoqda"] += 1
     res["m25"] = m
+    res["ogohlantirish"] = len(db.alerts())
+    rep = db.reputation_table()
+    res["reyting"] = {k: sum(1 for v in rep.values() if v["rang"] == k) for k in ("yashil", "sariq", "qizil")}
     return res
 
 
 @app.get("/api/panel/map")
 def panel_map():
-    rt = db.risk_table()
-    return [dict(b, **rt[b["id"]]) for b in db.BIZ]
+    rep, risk = db.reputation_table(), db.risk_table()
+    return [dict(b, **rep[b["id"]], soni_24=risk[b["id"]]["soni_24"]) for b in db.BIZ]
 
 
 @app.get("/api/panel/alerts")
@@ -302,7 +489,6 @@ def panel_model():
 
 @app.post("/api/panel/decision/{cid}")
 def decision(cid: int, body: dict):
-    """Inspektor AI tavsiyasini tasdiqlaydi yoki organni o'zgartiradi (inson nazorati)."""
     c = db.get(cid)
     if not c:
         raise HTTPException(404)
@@ -311,12 +497,45 @@ def decision(cid: int, body: dict):
     events = c["events"] or []
     db.ev(events, "organda", f"Inspektor AI tavsiyasini {amal}: {ai.ORGAN_QISQA.get(organ, organ)}")
     upd = {"organ": organ, "decision": {"amal": amal, "ai_organ": c["organ"], "organ": organ, "t": time.time(), "izoh": body.get("izoh", "")},
-           "events": events}
+           "events": events, "organ_nomi": ai.TAX["organlar"][organ], "boshqarma": db.boshqarma(organ)}
     if body.get("yopish"):
         db.ev(events, "hal_qilindi", body.get("izoh") or "Murojaat ko'rib chiqildi va yopildi")
         upd["status"] = "hal_qilindi"
     db.update(cid, **upd)
     return db.get(cid)
+
+
+# ---- qonunlar bazasi (jamoa rasmiy matnlarni yuklaydi)
+@app.get("/api/panel/qonunlar")
+def laws_list():
+    return {"fayllar": knowledge.laws_summary(), "qisqa_bayonlar": [{"id": x["id"], "manba": x["manba"]} for x in knowledge.KB.get("qonunlar", [])]}
+
+
+@app.post("/api/panel/qonunlar")
+async def laws_upload(file: UploadFile = File(...)):
+    ext = Path(file.filename or "").suffix.lower()
+    if ext not in (".txt", ".docx", ".pdf"):
+        raise HTTPException(400, ".txt, .docx yoki .pdf")
+    p = knowledge.LAWS_DIR / Path(file.filename).name
+    p.write_bytes(await file.read())
+    title, arts = knowledge.parse_law(p)
+    if not arts:
+        p.unlink(missing_ok=True)
+        raise HTTPException(422, "Moddalar topilmadi — matnda «1-modda. …» ko'rinishidagi sarlavhalar bo'lishi kerak")
+    knowledge.reload()
+    return {"qonun": title, "moddalar": len(arts), "fayllar": knowledge.laws_summary()}
+
+
+@app.delete("/api/panel/qonunlar/{name}")
+def laws_delete(name: str):
+    (knowledge.LAWS_DIR / Path(name).name).unlink(missing_ok=True)
+    knowledge.reload()
+    return {"fayllar": knowledge.laws_summary()}
+
+
+@app.get("/api/panel/qonun-sinov")
+def law_test(q: str):
+    return [knowledge.as_source(x) for x in knowledge.search_laws(q, 4)]
 
 
 # ================================================================ frontend

@@ -2,9 +2,9 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const get = p => fetch(p).then(r => r.json());
-const ORG = { SES: ["SES", "t-em", "#0B6E4F"], SOLIQ: ["Soliq", "t-blu", "#2F6FB5"], RAQOBAT: ["Raqobat q.", "t-sf", "#E39B2D"], OZSTANDART: ["O'zstandart", "t-vio", "#6B4FB3"] };
+const ORG = { SES: ["Sanitariya q.", "t-em", "#0B6E4F"], SOLIQ: ["Soliq q.", "t-blu", "#2F6FB5"], RAQOBAT: ["Raqobat q.", "t-sf", "#E39B2D"], OZSTANDART: ["O'zstandart", "t-vio", "#6B4FB3"] };
 const SEV = { past: "t-gr", "o'rta": "t-sf", yuqori: "t-red" };
-const ST = { xabar: "Murojaatchiga xabar", yuborildi: "Yuborildi", boshqarmada: "Boshqarmada", organda: "O'rganilmoqda", mchj_javob: "MChJ javob berdi", hal_qilindi: "Hal qilindi", rad_etildi: "Rad etildi" };
+const ST = { dalil: "Dalil saqlandi", xabar: "Murojaatchiga xabar", yuborildi: "Yuborildi", boshqarmada: "Boshqarmada", organda: "O'rganilmoqda", mchj_javob: "MChJ javob berdi", hal_qilindi: "Hal qilindi", rad_etildi: "Rad etildi" };
 const RANG = { qizil: "#D9473A", sariq: "#E3A21A", yashil: "#2E9B62" };
 let TAX = null;
 const fmt = ts => new Date(ts * 1000).toLocaleString("uz-UZ", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -13,7 +13,7 @@ function toast(m) { const e = $("#toast"); e.textContent = m; e.classList.add("o
 document.querySelectorAll("#side .tb").forEach(b => b.onclick = () => go(b.dataset.tab));
 function go(tab) {
   document.querySelectorAll("#side .tb").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
-  ({ home, list, map, alerts, model })[tab]();
+  ({ home, list, map, alerts, model, laws })[tab]();
 }
 
 async function home() {
@@ -27,7 +27,10 @@ async function home() {
   <div class="kpis" style="margin-top:16px">
    <div class="card kpi"><small>Jami murojaat</small><b>${s.jami}</b></div><div class="card kpi"><small>Oxirgi 24 soat</small><b>${s.bugun}</b></div>
    <div class="card kpi"><small>Javob berilgan / hal</small><b>${Math.round(100 * s.hal / Math.max(1, s.jami))}%</b></div>
-   <div class="card kpi"><small>Ochiq, yuqori jiddiylik</small><b style="color:var(--cor)">${s.yuqori}</b></div><div class="card kpi"><small>Ogohlantirish</small><b style="color:var(--cor)">${s.ogohlantirish}</b></div></div>
+   <div class="card kpi"><small>15 kunlik muddat o'tgan (28-m.)</small><b style="color:var(--cor)">${s.m28_otgan}</b></div><div class="card kpi"><small>Xaridor bahosi (o'rtacha)</small><b>${s.baho ?? "—"} ★</b></div></div>
+  <div class="card" style="margin-top:16px;display:flex;gap:28px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:300px"><div class="h2">MChJlar reytingi</div>
+    <p class="sm mut" style="margin-top:4px">Rang shikoyatlar soniga emas, ularni qanchalik bartaraf etganiga qarab: hal qilish ulushi (45%), muddatida javob (25%), iste'molchi bahosi (30%).</p></div>
+    <div class="kpi"><small>Yaxshi</small><b style="color:#2E9B62">${s.reyting.yashil}</b></div><div class="kpi"><small>O'rtacha</small><b style="color:#E3A21A">${s.reyting.sariq}</b></div><div class="kpi"><small>Past</small><b style="color:#D9473A">${s.reyting.qizil}</b></div></div>
   <div class="g2"><div class="card"><div class="h2">Kunlik murojaatlar (14 kun)</div>
     <svg viewBox="0 0 700 220" style="width:100%;margin-top:10px">${s.kunlik.map((v, i) => `<rect x="${i * 50 + 6}" y="${200 - 180 * v / mx}" width="38" height="${180 * v / mx}" rx="6" fill="${i === 13 ? "#0B6E4F" : "#BFE3D0"}"/><text x="${i * 50 + 25}" y="${195 - 180 * v / mx}" text-anchor="middle" font-size="12" font-weight="700" fill="#1D2521">${v}</text>`).join("")}<line x1="0" y1="200" x2="700" y2="200" stroke="#E7DDCB"/></svg></div>
    <div class="card"><div class="h2">Organlar bo'yicha</div>${Object.entries(s.organ).map(([o, v]) => `<div class="hbar"><span><span class="tag ${ORG[o][1]}">${ORG[o][0]}</span></span><div class="bar"><i style="width:${100 * v / tot}%;background:${ORG[o][2]}"></i></div><b>${v}</b></div>`).join("")}
@@ -74,6 +77,10 @@ function drawer(id, c) {
     <textarea id="izoh" rows="2" placeholder="Izoh (ixtiyoriy)" style="margin-top:10px"></textarea>
     <div class="grid2" style="margin-top:10px"><button class="btn" id="ok">Tasdiqlash</button><button class="btn sec" id="close">Tasdiqlash va yopish</button></div>
     ${c.decision ? `<div class="sm mut" style="margin-top:8px">Oldingi qaror: ${esc(c.decision.amal)} (${ORG[c.decision.organ]?.[0]})</div>` : ""}</div>
+   ${c.korib_muddati ? `<div class="card" style="margin-top:12px"><div class="stl">O'RQ-445, 28-modda · ko'rib chiqish 15 kun</div><div style="margin-top:6px">${c.status === "hal_qilindi" ? `<span class="tag t-em">Hal qilingan</span>` : Date.now() / 1000 > c.korib_muddati ? `<span class="tag t-red">Muddat o'tgan (${fmt(c.korib_muddati)})</span>` : `<span class="tag t-sf">Muddat: ${fmt(c.korib_muddati)}</span>`}</div></div>` : ""}
+   ${(c.dalillar || []).length ? `<div class="card" style="margin-top:12px"><div class="stl">Dalillar (SHA-256 bilan muhrlangan)</div>${c.dalillar.map(d => `<div class="kv"><a href="/api/uploads/${d.fayl}" target="_blank">${esc(d.nom || d.fayl)}</a><span class="sm mut">${esc((d.sha256 || "").slice(0, 16))}…</span></div>`).join("")}</div>` : ""}
+   ${c.baho ? `<div class="card" style="margin-top:12px"><div class="stl">Iste'molchi bahosi</div><b style="color:#E39B2D;font-size:20px">${"★".repeat(c.baho)}${"☆".repeat(5 - c.baho)}</b> ${esc(c.baho_izoh || "")}</div>` : ""}
+   ${c.murojaat ? `<details class="card" style="margin-top:12px"><summary class="stl">Ariza matni (6-modda talablari bo'yicha)</summary><p style="white-space:pre-wrap;font-size:13px;margin-top:8px">${esc(c.murojaat)}</p></details>` : ""}
    ${c.yonaltirish_muddati ? `<div class="card" style="margin-top:12px"><div class="stl">O'RQ-445, 25-modda · 5 kunlik muddat</div><div style="margin-top:6px">${c.yonaltirildi_at ? (c.yonaltirildi_at <= c.yonaltirish_muddati ? `<span class="tag t-em">Muddatida yuborilgan · ${fmt(c.yonaltirildi_at)}</span>` : `<span class="tag t-red">Kechikib yuborilgan · ${fmt(c.yonaltirildi_at)}</span>`) : (Date.now() / 1000 > c.yonaltirish_muddati ? `<span class="tag t-red">Muddat o'tgan!</span>` : `<span class="tag t-sf">Muddat: ${fmt(c.yonaltirish_muddati)}</span>`)}</div></div>` : ""}
    <div class="stl" style="margin-top:16px">Tarix</div>${(c.events || []).map(e => `<div class="kv"><span>${ST[e.status]}<br><span class="sm mut">${esc(e.matn)}</span></span><span class="sm mut">${fmt(e.t)}</span></div>`).join("")}
    ${c.biz_reply ? `<div class="card" style="margin-top:10px"><span class="tag t-em">MChJ javobi</span><p style="margin-top:6px">${esc(c.biz_reply)}</p></div>` : ""}`;
@@ -89,17 +96,19 @@ async function map() {
   const bs = await get("/api/panel/map");
   const cnt = r => bs.filter(b => b.rang === r).length;
   $("#main").innerHTML = `<div class="row" style="justify-content:space-between"><div class="h1">MChJlar xaritasi</div>
-   <div class="row"><span class="tag" style="background:#FBE0DA;color:#B4321C">● Xavfli ${cnt("qizil")}</span><span class="tag t-sf">● Kuzatuvda ${cnt("sariq")}</span><span class="tag t-em">● Yaxshi ${cnt("yashil")}</span></div></div>
+   <div class="row"><span class="tag" style="background:#FBE0DA;color:#B4321C">● Past reyting ${cnt("qizil")}</span><span class="tag t-sf">● O'rtacha ${cnt("sariq")}</span><span class="tag t-em">● Yaxshi ${cnt("yashil")}</span></div></div>
+   <p class="sm mut" style="margin-top:4px">Rang — shikoyatlarni bartaraf etish darajasi (hal qilish, muddatida javob, xaridor bahosi). Doira hajmi — shikoyatlar soni.</p>
    <div id="pmap" style="margin-top:12px"></div>`;
-  const pop = b => `<b>${esc(b.nom)}</b><br>${esc(b.tuman)} · STIR ${b.stir} (namuna)<br>30 kun: ${b.soni} ta · 24 soat: ${b.soni_24} · ball ${b.ball}`;
+  const pc = v => v == null ? "—" : Math.round(v * 100) + "%";
+  const pop = b => `<b>${esc(b.nom)}</b><br>${esc(b.tuman)} · STIR ${b.stir} (namuna)<br>Reyting: <b>${b.ball ?? "—"}/100</b><br>Hal qilingan: ${pc(b.hal_ulushi)} · muddatida: ${pc(b.muddatida_ulushi)} · baho: ${b.baho ?? "—"}<br>90 kunda ${b.jami} ta shikoyat`;
   if (window.L) {
     LMAP = L.map("pmap").setView([41.30, 69.26], 12);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(LMAP);
-    bs.forEach(b => L.circleMarker([b.lat, b.lng], { radius: 6 + Math.min(10, b.soni / 2), color: "#fff", weight: 2, fillColor: RANG[b.rang], fillOpacity: .9 }).bindPopup(pop(b)).addTo(LMAP));
+    bs.forEach(b => L.circleMarker([b.lat, b.lng], { radius: 6 + Math.min(10, b.jami / 2), color: "#fff", weight: 2, fillColor: RANG[b.rang], fillOpacity: .9 }).bindPopup(pop(b)).addTo(LMAP));
   } else {
     // xarita kutubxonasi yuklanmasa — sodda SVG ko'rinish
     const x = v => (v - 69.13) / (69.39 - 69.13) * 1000, y = v => (41.39 - v) / (41.39 - 41.18) * 700;
-    $("#pmap").innerHTML = `<svg viewBox="0 0 1000 700" style="width:100%;height:100%;background:#F4EFE4;border-radius:18px">${bs.map(b => `<circle cx="${x(b.lng)}" cy="${y(b.lat)}" r="${6 + Math.min(10, b.soni / 2)}" fill="${RANG[b.rang]}" stroke="#fff" stroke-width="2"><title>${esc(b.nom)} — ${b.soni} ta</title></circle>`).join("")}</svg>`;
+    $("#pmap").innerHTML = `<svg viewBox="0 0 1000 700" style="width:100%;height:100%;background:#F4EFE4;border-radius:18px">${bs.map(b => `<circle cx="${x(b.lng)}" cy="${y(b.lat)}" r="${6 + Math.min(10, b.jami / 2)}" fill="${RANG[b.rang]}" stroke="#fff" stroke-width="2"><title>${esc(b.nom)} — reyting ${b.ball ?? '—'}</title></circle>`).join("")}</svg>`;
   }
 }
 
@@ -123,7 +132,8 @@ async function model() {
   $("#main").innerHTML = `<div class="h1">AI model</div><p class="mut">${esc(m.method)} · o'qitish: ${m.n_train} · test: ${m.n_test} (sintetik ma'lumotlar) · ${esc(m.trained_at)}</p>
    <div class="kpis" style="grid-template-columns:repeat(3,1fr);margin-top:14px">${Object.keys(nm).map(t => `<div class="card kpi"><small>${nm[t]}</small><b>${(m.tasks[t].accuracy * 100).toFixed(1)}%</b><span class="sm mut">aniqlik · macro-F1 ${(m.tasks[t].f1_macro * 100).toFixed(1)}%</span></div>`).join("")}</div>
    <div class="g2"><div class="card"><div class="h2">Xatolar matritsasi — organ</div><p class="sm mut">Qator — haqiqiy, ustun — model tavsiyasi (test to'plami)</p><div style="margin-top:10px">${cm("organ")}</div>
-     <div class="h2" style="margin-top:20px">Jiddiylik</div><div style="margin-top:10px">${cm("jiddiylik")}</div></div>
+     <div class="h2" style="margin-top:20px">Jiddiylik</div><div style="margin-top:10px">${cm("jiddiylik")}</div>
+     ${m.tasks.asos ? `<div class="h2" style="margin-top:20px">Mantiqiy tekshiruv (asosli / arzimas / tegishli emas)</div><p class="sm mut">Aniqlik ${(m.tasks.asos.accuracy * 100).toFixed(1)}% — sintetik shablonlar bir-biridan oson ajraladi; real ma'lumotda qayta baholanadi.</p><div style="margin-top:10px">${cm("asos")}</div>` : ""}</div>
     <div class="card"><div class="h2">Jonli sinov</div><p class="sm mut">Murojaat matnini kiriting — model qanday yo'naltirishini ko'ring</p>
      <textarea id="lt" rows="4" style="margin-top:10px">Kecha supermarketdan kolbasa oldim, muddati o'tgan ekan, chek ham berishmadi</textarea><button class="btn" id="lb" style="margin-top:10px">Tasniflash</button><div id="lr"></div>
      <div class="h2" style="margin-top:20px">Ishlash tamoyili</div>
@@ -136,6 +146,21 @@ async function model() {
      ${r.ehtimollar.organ.map(([o, p]) => `<div class="hbar"><span><span class="tag ${ORG[o][1]}">${ORG[o][0]}</span></span><div class="bar"><i style="width:${p * 100}%;background:${ORG[o][2]}"></i></div><b>${Math.round(p * 100)}%</b></div>`).join("")}
      <div class="sm mut">Asos: ${r.kalit_sozlar.map(k => `<span class="tag t-gr">${esc(k)}</span>`).join(" ")}</div></div>`;
   };
+}
+
+async function laws() {
+  const d = await get("/api/panel/qonunlar");
+  $("#main").innerHTML = `<div class="h1">Qonunlar bazasi</div><p class="mut">Bobo javoblari va huquqiy baho shu yerdagi rasmiy matnlarga (moddama-modda) asoslanadi. Manba: lex.uz.</p>
+   <div class="g2"><div class="card"><div class="h2">Yuklangan hujjatlar</div>
+     ${d.fayllar.length ? d.fayllar.map(f => `<div class="kv"><span><b>${esc(f.qonun)}</b><br><span class="sm mut">${esc(f.fayl)}</span></span><span>${f.moddalar} modda <button class="tag t-red dl" data-f="${esc(f.fayl)}">✕</button></span></div>`).join("") : `<p class="mut" style="margin-top:8px">Hali yuklanmagan</p>`}
+     <div class="h2" style="margin-top:18px">Tekshirilgan qisqa bayonlar</div>${d.qisqa_bayonlar.map(x => `<div class="kv"><span class="sm">${esc(x.manba)}</span></div>`).join("")}
+     <label class="up" style="margin-top:16px"><span class="ic" style="background:var(--eml);color:var(--em)">+</span>Qonun matnini yuklash (.txt, .docx, .pdf)<input type="file" id="lf" accept=".txt,.docx,.pdf"></label>
+     <p class="sm mut" style="margin-top:6px">Birinchi qator — qonun nomi; moddalar «1-modda. Sarlavha» ko'rinishida bo'lsin.</p></div>
+    <div class="card"><div class="h2">Qidiruvni sinash</div><input type="text" id="lq" placeholder="Masalan: sifatsiz tovarni qaytarish" style="margin-top:10px"><div id="lr"></div></div></div>`;
+  $("#lf").onchange = async e => { const fd = new FormData(); fd.append("file", e.target.files[0]); const r = await fetch("/api/panel/qonunlar", { method: "POST", body: fd }); const j = await r.json(); toast(r.ok ? `${j.qonun}: ${j.moddalar} modda` : j.detail); laws(); };
+  document.querySelectorAll(".dl").forEach(b => b.onclick = async () => { await fetch("/api/panel/qonunlar/" + encodeURIComponent(b.dataset.f), { method: "DELETE" }); laws(); });
+  $("#lq").onchange = async e => { const r = await get("/api/panel/qonun-sinov?q=" + encodeURIComponent(e.target.value));
+    $("#lr").innerHTML = r.map(x => `<div class="card" style="margin-top:10px;padding:12px"><span class="tag t-em">${esc(x.manba)}</span><p class="sm" style="margin-top:6px">${esc(x.matn)}</p></div>`).join("") || `<p class="mut">Topilmadi</p>`; };
 }
 
 (async () => { TAX = await get("/api/taxonomy"); home(); get("/api/panel/alerts").then(a => $("#an").textContent = a.length); })();

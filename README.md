@@ -44,7 +44,19 @@ Bugun iste'molchi qo'mitaga o'zi keladi. Murojaat rasmiylashtiriladi, hududga yu
    - Murojaatchiga elektron xabar beriladi (ilovada «Sizga xabar» voqeasi).
    - Panelda «muddatida / kutilmoqda / kechikkan» nazorati bor.
 8. **Chatdan ariza**: bobo muammoni tushunsa, javobni qonun normasiga asoslaydi («Qonuniy asos: …»). Arizani shu yerning o'zida yuborish kartasini chiqaradi: matn, yo'nalish, yaqin MChJ, rasm.
-9. **Inson nazorati**:
+9. **Mantiqiy tekshiruv**: 4-model murojaatni uch toifaga ajratadi — asosli, arzimas, tegishli emas.
+   - Arzimas holatda (masalan, suv shishasidagi etiketka) shikoyat qabul qilinmaydi: bobo tushuntiradi va sotuvchiga muloyim kelishuv xatini tayyorlaydi.
+   - Sintetik shablonlar bir-biridan oson ajraladi (test aniqligi 100%). Real ma'lumotda qayta baholanadi.
+10. **Tinchlantirish**: matn (so'zlar, undov, bosh harflar) va ovoz (balandlik, tezlik) bo'yicha hayajon aniqlanadi. Faqat shunda bobo avval tinchlantiradi va savolni qayta so'raydi; ketma-ket takrorlanmaydi.
+11. **Qonunlar bazasi**: panelning «Qonunlar bazasi» bo'limidan rasmiy matn (.txt/.docx/.pdf) yuklanadi. Matn moddalarga ajratiladi, bobo va huquqiy baho faqat shu moddalarga tayanadi va manbani «hujjat, N-modda» ko'rinishida ko'rsatadi.
+12. **Ariza shabloni**: O'RQ-445, 6-modda talablari bo'yicha (F.I.Sh., yashash joyi, organning aniq nomi, mazmun, imzo). Tegishli boshqarmaga yuboriladi; ko'rib chiqish muddati — 28-modda (15 kun / bir oygacha).
+13. **Dalillar**: har bir fayl SHA-256 bilan muhrlanadi va murojaat bilan birga saqlanadi.
+14. **Baholash va reyting**: hal bo'lgan murojaatni iste'molchi insof bilan 1–5 baholaydi. MChJ rangi shikoyatlar soniga emas, bartaraf etish darajasiga qarab hisoblanadi: hal qilish 45%, muddatida javob 25%, baho 30%.
+15. **OneID va tariflar**:
+   - OneID orqali kirgan foydalanuvchidan arizada F.I.Sh. so'ralmaydi. Kalitlar bo'lmasa, demo rejimda sintetik profil ishlatiladi.
+   - Tariflar: Standart (bepul, 30 kredit), Pro (huquqiy baho), Premium (AI advokat). Kredit sarfi: javob 1, huquqiy baho 5, advokat 10.
+   - Murojaat yuborish har doim bepul. Narxlar taxminiy.
+16. **Inson nazorati**:
    - AI faqat tavsiya beradi.
    - Ishonch 60% dan past bo'lsa, «inson tekshiruvi» belgisi qo'yiladi.
    - Yakuniy qarorni inspektor tasdiqlaydi.
@@ -57,7 +69,7 @@ Bugun iste'molchi qo'mitaga o'zi keladi. Murojaat rasmiylashtiriladi, hududga yu
 | Muammo turi | 93.9% | 93.9% |
 | Jiddiylik | 67.5% | 68.2% |
 
-Jiddiylik bo'yicha natija pastroq, chunki ma'lumotda jiddiylik matndan har doim ham aniq ko'rinmaydi. Real ma'lumotlarda qayta o'qitish kerak bo'ladi.
+Mantiqiy tekshiruv modeli sintetik test to'plamida 100%, lekin bu shablonlar oddiyligidan. Jiddiylik bo'yicha natija pastroq, chunki ma'lumotda jiddiylik matndan har doim ham aniq ko'rinmaydi. Real ma'lumotlarda qayta o'qitish kerak bo'ladi.
 
 ## Ishga tushirish
 

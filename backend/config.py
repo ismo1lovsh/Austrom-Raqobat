@@ -23,3 +23,10 @@ VOICELAB_MODEL = (os.getenv("VOICELAB_MODEL") or os.getenv("MODEL_ID") or "").st
 # MChJ uchun ichki javob muddati (soat). Demo sozlamasi — qonuniy muddat emas.
 BIZ_JAVOB_SOAT = int(os.getenv("BIZ_JAVOB_SOAT", "72"))
 HUDUDIY_BOSHQARMA = "Raqobat qo'mitasi Toshkent shahar hududiy boshqarmasi"
+
+# OneID (sso.egov.uz). Bo'sh bo'lsa — demo rejim (sintetik profil).
+ONEID_URL = os.getenv("ONEID_URL", "https://sso.egov.uz/sso/oauth/Authorization.do")
+ONEID_CLIENT_ID = os.getenv("ONEID_CLIENT_ID", "").strip()
+ONEID_SECRET = os.getenv("ONEID_SECRET", "").strip()
+ONEID_SCOPE = os.getenv("ONEID_SCOPE", "myportal")
+ONEID_REDIRECT = os.getenv("ONEID_REDIRECT", "http://127.0.0.1:8000/api/auth/oneid/callback")

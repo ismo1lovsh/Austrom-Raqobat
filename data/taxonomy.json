@@ -1,9 +1,9 @@
 {
  "organlar": {
-  "SES": "Sanitariya-epidemiologik nazorat (SES)",
-  "SOLIQ": "Soliq organlari",
-  "RAQOBAT": "Raqobat qo'mitasi — iste'molchilar huquqlari",
-  "OZSTANDART": "O'zstandart — texnik tartibga solish"
+  "SES": "Sanitariya-epidemiologik osoyishtalik va jamoat salomatligi qo'mitasi",
+  "SOLIQ": "Soliq qo'mitasi",
+  "RAQOBAT": "Raqobatni rivojlantirish va iste'molchilar huquqlarini himoya qilish qo'mitasi",
+  "OZSTANDART": "Texnik jihatdan tartibga solish agentligi (O'zstandart)"
  },
  "turlar": {
   "muddati_otgan": "SES",

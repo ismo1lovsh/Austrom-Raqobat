@@ -31,7 +31,7 @@
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ST={yuborildi:["Yuborildi","t-gr"],boshqarmada:["Boshqarmada","t-blu"],organda:["Javob kutilmoqda","t-red"],mchj_javob:["Javob berildi","t-em"],hal_qilindi:["Hal qilindi","t-em"],rad_etildi:["Rad etildi","t-gr"]};
-const ORG={SES:"SES",SOLIQ:"Soliq",RAQOBAT:"Raqobat q.",OZSTANDART:"O'zstandart"};
+const ORG={SES:"Sanitariya qo'mitasi",SOLIQ:"Soliq qo'mitasi",RAQOBAT:"Raqobat qo'mitasi",OZSTANDART:"O'zstandart"};
 const SEV={past:"t-gr","o'rta":"t-sf",yuqori:"t-red"};
 let BID=+(localStorage.getItem("biz")||1),DATA=null,CUR=null,SEEN=new Set(JSON.parse(localStorage.getItem("seen")||"[]"));
 function toast(m){const e=$("#toast");e.textContent=m;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),3000)}
@@ -45,14 +45,15 @@ async function init(){
 }
 async function load(){
   DATA=await (await fetch(`/api/biz/${BID}/inbox`)).json();
-  const r=DATA.risk,col={qizil:"#D9473A",sariq:"#E3A21A",yashil:"#2E9B62"}[r.rang];
+  const r=DATA.reyting,col={qizil:"#D9473A",sariq:"#E3A21A",yashil:"#2E9B62"}[r.rang];const pc=v=>v==null?"—":Math.round(v*100)+"%";
   const fresh=DATA.items.filter(c=>c.status==="organda"&&!SEEN.has(c.id));
   if(fresh.length&&document.hidden===false&&DATA._shown)toast(`Yangi shikoyat: ${fresh.length} ta`);DATA._shown=1;
   $("#top").innerHTML=`<div class="card" style="display:flex;gap:24px;flex-wrap:wrap;align-items:center">
     <div><div class="h2">${esc(DATA.business.nom)}</div><div class="sm mut">STIR ${DATA.business.stir} · ${esc(DATA.business.manzil)} · <span class="tag t-gr">namuna</span></div></div>
-    <div class="risk" style="margin-left:auto"><span class="dot" style="background:${col}"></span><b>Reyting: ${{qizil:"Xavfli",sariq:"Kuzatuvda",yashil:"Yaxshi"}[r.rang]}</b></div>
-    <div><b>${r.soni}</b> <span class="sm mut">shikoyat / 30 kun</span></div><div><b style="color:var(--cor)">${DATA.items.filter(c=>c.status==="organda").length}</b> <span class="sm mut">javob kutmoqda</span></div>
-    <div class="sm mut" style="width:100%">Har bir shikoyatga ${DATA.javob_soat} soat ichida javob bering (ichki sozlama). Javob iste'molchiga va qo'mitaga ko'rinadi — o'z vaqtida javob reytingni yaxshilaydi.</div></div>`;
+    <div class="risk" style="margin-left:auto"><span class="dot" style="background:${col}"></span><b>Reyting: ${r.ball==null?"—":r.ball}/100 · ${{qizil:"Past",sariq:"O'rtacha",yashil:"Yaxshi"}[r.rang]}</b></div>
+    <div><b>${pc(r.hal_ulushi)}</b> <span class="sm mut">hal qilingan</span></div><div><b>${pc(r.muddatida_ulushi)}</b> <span class="sm mut">muddatida javob</span></div><div><b>${r.baho??"—"}</b> <span class="sm mut">xaridor bahosi (${r.baho_soni})</span></div>
+    <div><b style="color:var(--cor)">${DATA.items.filter(c=>c.status==="organda").length}</b> <span class="sm mut">javob kutmoqda</span></div>
+    <div class="sm mut" style="width:100%">Reyting shikoyatlar soniga emas, ularni qanchalik hal qilganingizga qarab hisoblanadi: hal qilish (45%), muddatida javob (25%), xaridor bahosi (30%). Har bir shikoyatga ${DATA.javob_soat} soat ichida javob bering.</div></div>`;
   $("#list").innerHTML=DATA.items.map(c=>`<button class="card it ${CUR===c.id?"on":""}" data-id="${c.id}">
     <div class="row" style="justify-content:space-between"><span class="tag ${ST[c.status][1]}">${ST[c.status][0]}</span>${c.status==="organda"?`<span data-cd="${c.id}">${left(c)}</span>`:`<span class="sm mut">${fmt(c.created)}</span>`}</div>
     <div style="margin-top:8px;font-weight:600">${esc(c.text.slice(0,90))}${c.text.length>90?"…":""}</div>

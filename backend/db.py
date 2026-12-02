@@ -23,6 +23,10 @@ CREATE TABLE IF NOT EXISTS complaints(
   biz_reply TEXT, biz_reply_at REAL, decision TEXT, demo INTEGER DEFAULT 0,
   yonaltirish_muddati REAL, yonaltirildi_at REAL
 );
+CREATE TABLE IF NOT EXISTS users(
+  id TEXT PRIMARY KEY, fio TEXT, tugilgan TEXT, manzil TEXT, jshshir TEXT, manba TEXT,
+  plan TEXT DEFAULT 'standart', kredit_sarf INTEGER DEFAULT 0, davr TEXT, created REAL
+);
 CREATE INDEX IF NOT EXISTS ix_c_biz ON complaints(business_id);
 CREATE INDEX IF NOT EXISTS ix_c_dev ON complaints(device);
 """
@@ -45,16 +49,18 @@ def init():
     with con() as c:
         c.executescript(SCHEMA)
         cols = {r[1] for r in c.execute("PRAGMA table_info(complaints)")}
-        for col in ("yonaltirish_muddati", "yonaltirildi_at"):
+        for col, typ in (("yonaltirish_muddati", "REAL"), ("yonaltirildi_at", "REAL"), ("user_id", "TEXT"), ("dalillar", "TEXT"),
+                         ("murojaat", "TEXT"), ("baho", "INTEGER"), ("baho_izoh", "TEXT"), ("baho_at", "REAL"), ("korib_muddati", "REAL"),
+                         ("organ_nomi", "TEXT"), ("boshqarma", "TEXT")):
             if col not in cols:
-                c.execute(f"ALTER TABLE complaints ADD COLUMN {col} REAL")
+                c.execute(f"ALTER TABLE complaints ADD COLUMN {col} {typ}")
         if c.execute("SELECT COUNT(*) FROM complaints").fetchone()[0] == 0:
             seed(c)
 
 
 def row2dict(r):
     d = dict(r)
-    for k in ("organlar", "ai", "ocr", "files", "events", "decision"):
+    for k in ("organlar", "ai", "ocr", "files", "events", "decision", "dalillar"):
         if d.get(k):
             d[k] = json.loads(d[k])
     d["business"] = BIZ_BY_ID.get(d.get("business_id"))
@@ -143,6 +149,43 @@ def risk_table(now=None):
     return stats
 
 
+def reputation_table(now=None):
+    """Reyting shikoyatlar soniga emas, ularni qanchalik hal qilganiga qarab:
+    hal qilish ulushi (45%), muddatida javob (25%), iste'molchi bahosi (30%)."""
+    now = now or time.time()
+    st = {b["id"]: {"jami": 0, "baholanadi": 0, "hal": 0, "muddatida": 0, "baholar": []} for b in BIZ}
+    with con() as c:
+        rows = c.execute("SELECT business_id, created, status, deadline, biz_reply_at, baho FROM complaints WHERE created>=? AND business_id IS NOT NULL",
+                         (now - 90 * 86400,)).fetchall()
+    for r in rows:
+        s = st.get(r["business_id"])
+        if not s:
+            continue
+        s["jami"] += 1
+        if r["baho"]:
+            s["baholar"].append(r["baho"])
+        if r["created"] > now - 3 * 86400 and r["status"] not in ("mchj_javob", "hal_qilindi"):
+            continue  # hali javob berish uchun vaqt bor — baholanmaydi
+        s["baholanadi"] += 1
+        if r["status"] in ("mchj_javob", "hal_qilindi"):
+            s["hal"] += 1
+        if r["biz_reply_at"] and r["deadline"] and r["biz_reply_at"] <= r["deadline"]:
+            s["muddatida"] += 1
+    out = {}
+    for bid, s in st.items():
+        n = s["baholanadi"]
+        avg = sum(s["baholar"]) / len(s["baholar"]) if s["baholar"] else None
+        if n == 0:
+            score = None
+        else:
+            score = round(100 * (.45 * s["hal"] / n + .25 * s["muddatida"] / n + .30 * (((avg - 1) / 4) if avg else .6)))
+        rang = "yashil" if score is None or score >= 75 else "sariq" if score >= 55 else "qizil"
+        out[bid] = {"ball": score, "rang": rang, "jami": s["jami"], "baholanadi": n,
+                    "hal_ulushi": round(s["hal"] / n, 2) if n else None, "muddatida_ulushi": round(s["muddatida"] / n, 2) if n else None,
+                    "baho": round(avg, 2) if avg else None, "baho_soni": len(s["baholar"])}
+    return out
+
+
 def alerts():
     out = []
     rt = risk_table()
@@ -171,6 +214,7 @@ def seed(c, n=420):
     now = time.time()
     hot = BIZ[0]["id"]  # "Baraka Savdo" — demo ogohlantirish uchun
     hot_rows = [r for r in rows if r["organ"] == "SES"][:7]
+    sifat = {b["id"]: rnd.choice([rnd.uniform(.25, .55), rnd.uniform(.55, .85), rnd.uniform(.8, 1), rnd.uniform(.8, 1)]) for b in BIZ}
     pick = hot_rows + rows[:n]
     for i, r in enumerate(pick):
         if i < len(hot_rows):
@@ -183,10 +227,11 @@ def seed(c, n=420):
             age = min(age, 29 * 86400)
         created = now - age
         res = ai.classify(r["matn"])
+        q = sifat[b["id"]]
         if age > 4 * 86400:
-            st = rnd.choices(["organda", "mchj_javob", "hal_qilindi"], [.05, .3, .65])[0]
+            st = "organda" if rnd.random() > q else rnd.choices(["mchj_javob", "hal_qilindi"], [.35, .65])[0]
         elif age > 86400:
-            st = rnd.choices(["organda", "mchj_javob", "hal_qilindi"], [.45, .35, .2])[0]
+            st = rnd.choices(["organda", "mchj_javob", "hal_qilindi"], [1.2 - q, .4 * q, .3 * q])[0]
         else:
             st = rnd.choice(["boshqarmada", "organda"])
         events = ev([], "yuborildi", "Murojaat ilova orqali yuborildi", created)
@@ -199,18 +244,82 @@ def seed(c, n=420):
             ev(events, "organda", "Yo'naltirildi: " + ", ".join(y["qisqa"] for y in res["yo_nalish"]), fwd)
             if any(o != "RAQOBAT" for o in res["organlar"]):
                 ev(events, "xabar", "Murojaatchiga elektron xabar yuborildi — O'RQ-445, 25-modda", fwd + 60)
-        reply = None
+        reply = reply_at = baho = None
         if STATUS.index(st) >= 3:
+            reply_at = created + (rnd.uniform(4, 60) if rnd.random() < q else rnd.uniform(80, 140)) * 3600
+            if st == "hal_qilindi" and rnd.random() < .7:
+                baho = max(1, min(5, round(rnd.gauss(1.5 + 3.5 * q, .8))))
             reply = rnd.choice(["Mahsulot sotuvdan olindi, xaridorga pul qaytarildi.", "Xodim bilan tushuntirish ishi olib borildi.",
                                 "Tovar almashtirib berildi.", "Kassa apparati sozlandi, chek beriladi."])
-            ev(events, "mchj_javob", reply, created + 30 * 3600)
+            ev(events, "mchj_javob", reply, reply_at)
         if st == "hal_qilindi":
             ev(events, "hal_qilindi", "Murojaat ko'rib chiqildi va yopildi", created + 50 * 3600)
         insert(c, {"created": created, "device": "demo", "lang": "uz", "text": r["matn"], "tur": res["tur"], "organ": res["organ"],
                    "organlar": res["organlar"], "soha": r["soha"], "jiddiylik": res["jiddiylik"], "ishonch": res["ishonch"], "ai": res,
                    "business_id": b["id"], "tuman": b["tuman"], "lat": b["lat"], "lng": b["lng"], "status": st, "events": events,
-                   "deadline": created + config.BIZ_JAVOB_SOAT * 3600, "biz_reply": reply, "demo": 1,
-                   "yonaltirish_muddati": created + 5 * 86400, "yonaltirildi_at": fwd})
+                   "deadline": created + config.BIZ_JAVOB_SOAT * 3600, "biz_reply": reply, "biz_reply_at": reply_at, "baho": baho, "demo": 1,
+                   "yonaltirish_muddati": created + 5 * 86400, "yonaltirildi_at": fwd, "korib_muddati": created + 15 * 86400,
+                   "organ_nomi": ai.TAX["organlar"][res["organ"]], "boshqarma": boshqarma(res["organ"])})
+
+
+BOSHQARMA = {"RAQOBAT": "Toshkent shahar hududiy boshqarmasi", "SES": "Toshkent shahar sanitariya-epidemiologik osoyishtalik va jamoat salomatligi boshqarmasi",
+             "SOLIQ": "Toshkent shahar soliq boshqarmasi", "OZSTANDART": "Toshkent shahar hududiy bo'linmasi"}
+
+
+def boshqarma(organ):
+    return BOSHQARMA.get(organ, "Toshkent shahar hududiy boshqarmasi")
+
+
+# ------------------------------------------------------------------ foydalanuvchilar (OneID) va tariflar
+PLANS = {
+    "standart": {"nom": "Standart", "narx": 0, "kredit": 30, "imkoniyat": ["Ovozli maslahat (bobo)", "Murojaat yuborish — har doim bepul", "Holat kuzatish va dalillar arxivi"]},
+    "pro": {"nom": "Pro", "narx": 29000, "kredit": 300, "imkoniyat": ["Standart + ", "Arizaga huquqiy baho (Fuqarolik kodeksi va iste'molchi qonunlari)", "Sotuvchi bilan kelishuv xatlari", "Ustuvor ovozli javob"]},
+    "premium": {"nom": "Premium", "narx": 79000, "kredit": 1000, "imkoniyat": ["Pro + ", "AI advokat: chuqur huquqiy tahlil va sudga da'vo arizasi loyihasi", "Murakkab ishlar bo'yicha bosqichma-bosqich reja", "Oilaviy (3 foydalanuvchi)"]},
+}
+NARX = {"chat": 1, "huquqiy_baho": 5, "advokat": 10}
+QOSHIMCHA_PAKET = {"kredit": 100, "narx": 10000}
+
+
+def davr():
+    return datetime.now().strftime("%Y-%m")
+
+
+def user_get(uid):
+    if not uid:
+        return None
+    with con() as c:
+        r = c.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+    if not r:
+        return None
+    u = dict(r)
+    if u.get("davr") != davr():
+        u["kredit_sarf"] = 0; u["davr"] = davr()
+        with con() as c:
+            c.execute("UPDATE users SET kredit_sarf=0, davr=? WHERE id=?", (u["davr"], uid))
+    p = PLANS[u["plan"]]
+    u["kredit_limit"] = p["kredit"]; u["kredit_qoldi"] = max(0, p["kredit"] - u["kredit_sarf"])
+    return u
+
+
+def user_upsert(d):
+    with con() as c:
+        c.execute("""INSERT INTO users(id,fio,tugilgan,manzil,jshshir,manba,plan,kredit_sarf,davr,created) VALUES(?,?,?,?,?,?,COALESCE(?, 'standart'),0,?,?)
+                     ON CONFLICT(id) DO UPDATE SET fio=excluded.fio, tugilgan=excluded.tugilgan, manzil=excluded.manzil, jshshir=excluded.jshshir""",
+                  (d["id"], d["fio"], d["tugilgan"], d["manzil"], d.get("jshshir"), d.get("manba", "oneid"), d.get("plan"), davr(), time.time()))
+    return user_get(d["id"])
+
+
+def spend(uid, amal):
+    """Kredit yechish. Yetmasa False."""
+    u = user_get(uid)
+    narx = NARX.get(amal, 1)
+    if not u:
+        return True  # tizimga kirmagan — chat (1 kredit) cheklanmaydi, pullik imkoniyatlar UIda yopiq
+    if u["kredit_qoldi"] < narx:
+        return False
+    with con() as c:
+        c.execute("UPDATE users SET kredit_sarf=kredit_sarf+? WHERE id=?", (narx, uid))
+    return True
 
 
 def fmt_time(ts):

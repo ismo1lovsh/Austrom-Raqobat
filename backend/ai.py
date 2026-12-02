@@ -27,7 +27,25 @@ QOIDA = {
     "karta_qabul_qilinmadi": re.compile(r"(karta|terminal)\w* (qabul qilinma|orqali to lash|ishlama|o chir)|faqat naqd"),
     "tarozi": re.compile(r"tarozi|gramm kam|kam tort"),
 }
-ORGAN_QISQA = {"SES": "SES", "SOLIQ": "Soliq", "RAQOBAT": "Raqobat q.", "OZSTANDART": "O'zstandart"}
+ORGAN_QISQA = {"SES": "Sanitariya qo'mitasi", "SOLIQ": "Soliq qo'mitasi", "RAQOBAT": "Raqobat qo'mitasi", "OZSTANDART": "O'zstandart"}
+
+ASOS_IZOH = {
+    "arzimas": "Bu holat iste'molchi huquqining jiddiy buzilishi emas. Davlat organiga shikoyat o'rniga sotuvchi bilan muloyim kelishish tezroq natija beradi.",
+    "tegishli_emas": "Bu masala iste'molchi huquqlari sohasiga kirmaydi, shuning uchun Raqobat qo'mitasi uni hal qila olmaydi. Boshqa yo'lni maslahat beraman.",
+}
+
+
+def kelishuv_xabari(text, biz_nom=""):
+    return (f"Assalomu alaykum{', ' + biz_nom + ' jamoasi' if biz_nom else ''}! Bugun xarid paytida quyidagi holatga duch keldim: "
+            f"{text.strip().rstrip('.')}. Iltimos, shunga e'tibor bersangiz — xizmatingizdan mamnun bo'lib qolishni istayman. Rahmat!")
+
+
+def mantiqiy(text):
+    """Mantiqiy tekshiruv: murojaat asoslimi (o'zimizning model)."""
+    if MODELS is None:
+        ensure_model()
+    p = _probs("asos", text)
+    return {"asos": p[0][0], "ishonch": round(p[0][1], 3), "ehtimollar": [(k, round(v, 3)) for k, v in p], "izoh": ASOS_IZOH.get(p[0][0])}
 
 
 def ensure_model():
@@ -91,7 +109,11 @@ def classify(text: str, ocr: dict | None = None) -> dict:
     jiddiylik = jid[0][0]
     if ocr.get("muddati_otgan") and jiddiylik == "past":
         jiddiylik = "o'rta"
+    mt = mantiqiy(text)
+    if ocr.get("muddati_otgan"):  # hujjat bilan tasdiqlangan dalil — asosli
+        mt.update(asos="asosli", izoh=None)
     return {
+        "mantiqiy": mt,
         "organ": organlar[0], "organlar": organlar,
         "yo_nalish": [{"organ": o, "nomi": TAX["organlar"][o], "qisqa": ORGAN_QISQA[o], "sabab": TUR_NOMI[sabablar[o]]} for o in organlar],
         "tur": tur[0][0], "tur_nomi": TUR_NOMI[tur[0][0]], "jiddiylik": jiddiylik,

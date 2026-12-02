@@ -1,21 +1,32 @@
 // Donishmand AI — iste'molchi ilovasi (PWA, vanilla JS)
 const $ = (s, el = document) => el.querySelector(s);
 const DEVICE = localStorage.getItem("dev") || (() => { const d = crypto.randomUUID(); localStorage.setItem("dev", d); return d; })();
+let USER_ID = localStorage.getItem("uid") || "";
+let ME = null;
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const I = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', shield: '<path d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', send: '<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>',
   cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', doc: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
   pin: '<path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>', store: '<path d="M3 9l2-5h14l2 5M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 13v8h14v-8"/>',
   check: '<path d="M20 6L9 17l-5-5"/>', back: '<path d="M15 18l-6-6 6-6"/>', dl: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>', alert: '<path d="M12 3L2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
-  stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>', vol: '<path d="M11 5L6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', scale: '<path d="M12 3v18M5 21h14M6 7h12M6 7l-3 7a3 3 0 0 0 6 0zM18 7l-3 7a3 3 0 0 0 6 0z"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>', hand: '<path d="M7 11V6a2 2 0 0 1 4 0v5M11 10V4a2 2 0 0 1 4 0v6M15 10V6a2 2 0 0 1 4 0v7a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-3.4L3 13a2 2 0 0 1 3.4-2L7 12"/>',
+  star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
 };
 const ic = (n, s = 22, w = 2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
 
-// ma'lumot nomlari tarjimasi
-const ORG = { SES: ["SES — sanitariya nazorati", "СЭС — санитарный надзор", "SES — sanitary inspection"], SOLIQ: ["Soliq organlari", "Налоговые органы", "Tax authority"],
-  RAQOBAT: ["Raqobat qo'mitasi", "Комитет по конкуренции", "Competition Committee"], OZSTANDART: ["O'zstandart agentligi", "Агентство «Узстандарт»", "Uzstandard agency"] };
+// idoralar va muammo turlari nomlari (4 til)
+const ORG = {
+  SES: ["Sanitariya-epidemiologik osoyishtalik va jamoat salomatligi qo'mitasi", "Комитет санитарно-эпидемиологического благополучия и общественного здоровья", "Committee for Sanitary-Epidemiological Welfare and Public Health"],
+  SOLIQ: ["Soliq qo'mitasi", "Налоговый комитет", "Tax Committee"],
+  RAQOBAT: ["Raqobatni rivojlantirish va iste'molchilar huquqlarini himoya qilish qo'mitasi", "Комитет по развитию конкуренции и защите прав потребителей", "Committee for Competition Development and Consumer Protection"],
+  OZSTANDART: ["Texnik jihatdan tartibga solish agentligi (O'zstandart)", "Агентство по техническому регулированию (Узстандарт)", "Technical Regulation Agency (Uzstandard)"] };
+const ORGQ = { SES: ["Sanitariya qo'mitasi", "Санэпид комитет", "Sanitary Committee"], SOLIQ: ["Soliq qo'mitasi", "Налоговый комитет", "Tax Committee"],
+  RAQOBAT: ["Raqobat qo'mitasi", "Комитет по конкуренции", "Competition Committee"], OZSTANDART: ["O'zstandart", "Узстандарт", "Uzstandard"] };
 const TUR = { muddati_otgan: ["Muddati o'tgan mahsulot", "Просроченный товар", "Expired product"], sanitariya: ["Sanitariya buzilishi", "Нарушение санитарии", "Sanitary violation"],
   chek_berilmadi: ["Chek berilmadi", "Не выдан чек", "No receipt"], karta_qabul_qilinmadi: ["Karta qabul qilinmadi", "Не приняли карту", "Card refused"],
   sifatsiz_tovar: ["Sifatsiz tovar", "Некачественный товар", "Defective goods"], pul_qaytarilmadi: ["Pul qaytarilmadi", "Не вернули деньги", "No refund"],
@@ -24,19 +35,33 @@ const TUR = { muddati_otgan: ["Muddati o'tgan mahsulot", "Просроченны
   tarozi: ["Tarozidan urish", "Обвес", "Short weight"], sertifikatsiz: ["Sertifikatsiz tovar", "Товар без сертификата", "Uncertified goods"] };
 const L3 = arr => LANG === "uzc" ? lat2cyr(arr[0]) : arr[{ uz: 0, ru: 1, en: 2 }[LANG]];
 const orgName = o => L3(ORG[o] || [o, o, o]);
+const orgShort = o => L3(ORGQ[o] || [o, o, o]);
 const turName = k => L3(TUR[k] || [k, k, k]);
 const ORG_TAG = { SES: "t-em", SOLIQ: "t-blu", RAQOBAT: "t-sf", OZSTANDART: "t-vio" };
 const SEV_TAG = { past: "t-gr", "o'rta": "t-sf", yuqori: "t-red" };
 
 async function api(path, opt = {}) {
-  const o = { ...opt, headers: { "x-device": DEVICE, ...(opt.headers || {}) } };
+  const o = { ...opt, headers: { "x-device": DEVICE, "x-user": USER_ID, ...(opt.headers || {}) } };
   if (o.json) { o.body = JSON.stringify(o.json); o.method = o.method || "POST"; o.headers["content-type"] = "application/json"; delete o.json; }
   const r = await fetch(path, o);
-  if (!r.ok) { let m = r.statusText; try { m = (await r.json()).detail || m } catch (e) { } throw new Error(m); }
+  if (!r.ok) { let m = r.statusText; try { m = (await r.json()).detail || m } catch (e) { } const er = new Error(m); er.status = r.status; throw er; }
   return (r.headers.get("content-type") || "").includes("json") ? r.json() : r.blob();
 }
-function toast(m) { const e = $("#toast"); e.textContent = m; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), 3200); }
+function toast(m) { const e = $("#toast"); e.textContent = m; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), 3500); }
 const fmt = ts => new Date(ts * 1000).toLocaleString(LANG === "en" ? "en-GB" : LANG === "ru" ? "ru-RU" : "uz-UZ", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const copyText = async s => { try { await navigator.clipboard.writeText(s); toast(t("copied")); } catch (e) { } };
+
+// ---------------------------------------------------------------- OneID
+async function loadMe() { if (!USER_ID) { ME = null; return; } try { ME = await api("/api/me"); } catch (e) { ME = null; USER_ID = ""; localStorage.removeItem("uid"); } }
+async function login() {
+  const s = await api("/api/auth/oneid/start");
+  if (s.url) { location.href = s.url; return; }
+  ME = await api("/api/auth/oneid/demo", { method: "POST" }); USER_ID = ME.id; localStorage.setItem("uid", USER_ID); await loadMe();
+  toast("OneID: " + ME.fio);
+}
+function logout() { USER_ID = ""; ME = null; localStorage.removeItem("uid"); route(); }
+const PLAN_ORDER = ["standart", "pro", "premium"];
+const hasPlan = p => ME && PLAN_ORDER.indexOf(ME.plan) >= PLAN_ORDER.indexOf(p);
 
 // ---------------------------------------------------------------- shell
 function shell() {
@@ -44,48 +69,49 @@ function shell() {
   $("#langs").innerHTML = LANGS.map(([k, l]) => `<button class="${k === LANG ? "on" : ""}" data-l="${k}">${l}</button>`).join("");
   $("#langs").onclick = e => { const l = e.target.dataset.l; if (!l) return; LANG = l; localStorage.setItem("lang", l); document.documentElement.lang = l === "uzc" ? "uz-Cyrl" : l; route(); };
   const h = location.hash || "#home";
-  const items = [["#home", "home", "nav_home"], ["#new", "plus", "nav_new"], ["#my", "list", "nav_my"], ["#rights", "shield", "nav_rights"]];
+  const items = [["#home", "home", "nav_home"], ["#rights", "shield", "nav_rights"], ["#new", "plus", "nav_new"], ["#my", "list", "nav_my"], ["#profile", "user", "nav_profile"]];
   $("#nav").innerHTML = items.map(([href, i, k]) => href === "#new"
     ? `<a href="${href}" class="plus ${h.startsWith(href) ? "on" : ""}"><span class="pc">${ic(i, 26, 2.4)}</span>${t(k)}</a>`
     : `<a href="${href}" class="${h.startsWith(href) || (href === "#my" && h.startsWith("#c/")) ? "on" : ""}">${ic(i)}${t(k)}</a>`).join("");
 }
-function route() {
+async function route() {
+  if (location.hash.startsWith("#oneid=")) { USER_ID = location.hash.slice(7); localStorage.setItem("uid", USER_ID); location.hash = "#profile"; return; }
   shell(); stopSpeak();
   const h = location.hash || "#home";
   if (h.startsWith("#new")) return wizard();
   if (h.startsWith("#my")) return myList();
   if (h.startsWith("#c/")) return detail(+h.slice(3));
   if (h.startsWith("#rights")) return rights();
+  if (h.startsWith("#profile")) return profile();
   return home();
 }
 window.addEventListener("hashchange", route);
 
 // ---------------------------------------------------------------- ovoz
 let rec = null;
-// VoiceLab WAV qabul qiladi: brauzer yozgan webm/ogg ni 16 kHz mono WAV ga o'giramiz
 async function toWav(blob) {
   const ctx = new (window.AudioContext || window.webkitAudioContext)();
   const buf = await ctx.decodeAudioData(await blob.arrayBuffer()); ctx.close();
   const sr = 16000, ch = buf.getChannelData(0), ratio = buf.sampleRate / sr, n = Math.floor(ch.length / ratio);
-  let peak = 0; for (let i = 0; i < ch.length; i++) peak = Math.max(peak, Math.abs(ch[i]));
-  const gain = peak > 0.001 ? Math.min(20, 0.9 / peak) : 1; // past ovozni kuchaytirish
+  let peak = 0, sq = 0; for (let i = 0; i < ch.length; i++) { const a = Math.abs(ch[i]); peak = Math.max(peak, a); sq += ch[i] * ch[i]; }
+  const rms_db = 20 * Math.log10(Math.sqrt(sq / ch.length) + 1e-9);
+  const gain = peak > 0.001 ? Math.min(20, 0.9 / peak) : 1;
   const pcm = new Int16Array(n);
   for (let i = 0; i < n; i++) { const v = Math.max(-1, Math.min(1, ch[Math.floor(i * ratio)] * gain)); pcm[i] = v < 0 ? v * 0x8000 : v * 0x7fff; }
   const out = new DataView(new ArrayBuffer(44 + n * 2)), w = (o, str) => [...str].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0)));
   w(0, "RIFF"); out.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt "); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
   out.setUint32(24, sr, true); out.setUint32(28, sr * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); w(36, "data"); out.setUint32(40, n * 2, true);
   pcm.forEach((v, i) => out.setInt16(44 + i * 2, v, true));
-  const b = new Blob([out], { type: "audio/wav" }); b.dur = n / sr; b.peak = peak;
+  const b = new Blob([out], { type: "audio/wav" }); b.dur = n / sr; b.peak = peak; b.rms_db = rms_db;
   return b;
 }
-// zaxira: brauzerning o'z nutq tanish xizmati (Chrome/Edge)
 let BROWSER_STT = sessionStorage.getItem("bstt") === "1";
 function browserSTT(btn, onText) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return false;
   const r = new SR(); r.lang = { uz: "uz-UZ", uzc: "uz-UZ", ru: "ru-RU", en: "en-US" }[LANG]; r.interimResults = false;
   btn.classList.add("rec"); btn.innerHTML = ic("stop", 26);
-  r.onresult = e => onText(e.results[0][0].transcript);
+  r.onresult = e => onText(e.results[0][0].transcript, null);
   r.onerror = e => toast("Mikrofon: " + e.error);
   r.onend = () => { btn.classList.remove("rec"); btn.innerHTML = ic("mic", 28); rec = null; };
   rec = { stop: () => r.stop() }; r.start(); return true;
@@ -94,19 +120,21 @@ async function recordToggle(btn, onText) {
   if (rec) { rec.stop(); return; }
   if (BROWSER_STT && browserSTT(btn, onText)) return;
   let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: false } }); }
   catch (e) { toast("Mikrofonga ruxsat berilmadi"); return; }
   const chunks = [], mr = new MediaRecorder(stream);
   mr.ondataavailable = e => chunks.push(e.data);
   mr.onstop = async () => {
-    stream.getTracks().forEach(x => x.stop()); rec = null; btn.classList.remove("rec"); btn.innerHTML = ic("mic", 28);
+    stream.getTracks().forEach(x => x.stop()); rec = null; btn.classList.remove("rec");
     btn.innerHTML = '<span class="spin"></span>';
     try {
       const wav = await toWav(new Blob(chunks, { type: mr.mimeType || "audio/webm" }));
       if (wav.dur < 0.8) throw new Error("Juda qisqa — tugmani bosib, gapirib bo'lgach yana bosing");
-      if (wav.peak < 0.01) throw new Error("Mikrofondan ovoz kelmadi — Windows sozlamalarida mikrofonni tekshiring");
+      if (wav.peak < 0.01) throw new Error("Mikrofondan ovoz kelmadi — mikrofon yoqilganini tekshiring");
       const fd = new FormData(); fd.append("audio", wav, "ovoz.wav"); fd.append("lang", LANG === "uzc" ? "uz" : LANG);
-      const r = await api("/api/stt", { method: "POST", body: fd }); onText(r.text || "");
+      const r = await api("/api/stt", { method: "POST", body: fd });
+      const words = (r.text || "").split(/\s+/).filter(Boolean).length;
+      onText(r.text || "", { rms_db: wav.rms_db, peak: wav.peak, tezlik: words / Math.max(1, wav.dur) });
     } catch (e) {
       if (/sozlanmagan/.test(e.message)) toast(t("voice_off"));
       else if (/VoiceLab|tanib/.test(e.message) && (window.SpeechRecognition || window.webkitSpeechRecognition)) {
@@ -117,109 +145,115 @@ async function recordToggle(btn, onText) {
   };
   mr.start(); rec = mr; btn.classList.add("rec"); btn.innerHTML = ic("stop", 26);
 }
-let audio = null, speakTimer = null;
+let audio = null, speakTimer = null, speakQueue = [];
 function setSpeaking(on) { document.querySelectorAll(".bobo").forEach(b => b.classList.toggle("speaking", on)); }
-function stopSpeak() { if (audio) { audio.pause(); audio = null; } clearTimeout(speakTimer); setSpeaking(false); }
-async function speak(text) {
+function stopSpeak() { speakQueue = []; if (audio) { audio.onended = null; audio.pause(); audio = null; } clearTimeout(speakTimer); setSpeaking(false); }
+async function speak(text, onDone) {
   stopSpeak();
   try {
     const blob = await api("/api/tts", { json: { text, lang: LANG } });
     audio = new Audio(URL.createObjectURL(blob));
-    audio.onplay = () => setSpeaking(true); audio.onended = audio.onpause = () => setSpeaking(false);
+    audio.onplay = () => setSpeaking(true); audio.onpause = () => setSpeaking(false); audio.onended = () => { setSpeaking(false); onDone && onDone(); };
     await audio.play();
   } catch (e) {
-    // ovoz xizmati bo'lmasa ham bobo "gapiradi" (matn o'qilish vaqti)
-    setSpeaking(true); speakTimer = setTimeout(() => setSpeaking(false), Math.min(12000, 600 + text.length * 55));
+    setSpeaking(true); speakTimer = setTimeout(() => { setSpeaking(false); onDone && onDone(); }, Math.min(14000, 600 + text.length * 55));
   }
 }
-
-// ---------------------------------------------------------------- bosh sahifa
-let CHAT = JSON.parse(sessionStorage.getItem("chat") || "[]");
 function boboHTML(size = 200) {
   return `<div class="av bobo" style="width:${size}px;height:${size}px"><video class="idle" src="assets/bobo_idle.mp4" poster="assets/bobo.jpg" autoplay muted loop playsinline></video><video class="talk" src="assets/bobo_talk.mp4" autoplay muted loop playsinline></video></div>`;
 }
+
+// ---------------------------------------------------------------- bosh sahifa (bobo suhbati)
+let CHAT = JSON.parse(sessionStorage.getItem("chat") || "[]");
+let MODE = "bobo";
+const saveChat = () => sessionStorage.setItem("chat", JSON.stringify(CHAT.slice(-20).map(x => { const y = { ...x }; delete y._st; return y; })));
 function home() {
   $("#view").innerHTML = `
   <div class="hero">${boboHTML()}
     <div class="h1">${t("hello")}</div><p class="mut" style="margin-top:8px">${t("hello_sub")}</p></div>
+  ${hasPlan("premium") ? `<label class="row sm" style="justify-content:center;margin-top:10px"><input type="checkbox" id="adv" ${MODE === "advokat" ? "checked" : ""}> ${ic("scale", 16)} ${t("advocate")}</label>` : ""}
   <div class="micbar"><button class="mic" id="mic">${ic("mic", 28)}</button>
     <form class="ask" id="ask"><input id="q" placeholder="${t("ask_ph")}" autocomplete="off"><button>${ic("send", 20)}</button></form></div>
   <div class="chips">${["q1", "q2", "q3", "q4"].map(k => `<button class="chip" data-q="${esc(t(k))}">${t(k)}</button>`).join("")}</div>
   <div class="chat" id="chat"></div>
   <a href="#new" class="btn ghost" style="margin-top:16px;text-decoration:none">${ic("plus", 20)} ${t("file_complaint")}</a>`;
   drawChat();
+  if ($("#adv")) $("#adv").onchange = e => MODE = e.target.checked ? "advokat" : "bobo";
   $("#ask").onsubmit = e => { e.preventDefault(); const v = $("#q").value.trim(); if (v) { $("#q").value = ""; ask(v); } };
   $(".chips").onclick = e => { const q = e.target.dataset.q; if (q) ask(q); };
-  $("#mic").onclick = () => recordToggle($("#mic"), txt => txt && ask(txt));
+  $("#mic").onclick = () => recordToggle($("#mic"), (txt, ovoz) => txt && ask(txt, ovoz));
 }
 function drawChat(typing) {
   const el = $("#chat"); if (!el) return;
   el.innerHTML = CHAT.map((m, i) => m.role === "user" ? `<div class="ub">${esc(m.content)}</div>` :
-    `<div class="bb">${esc(m.content)}
-      ${m.manbalar?.length ? `<div class="src">${m.manbalar.slice(0, 2).map(s => `<span class="tag t-gr" title="${esc(s.manba)}">${t("legal")}: ${esc(tx(s.qisqa || s.manba))} — ${esc(tx(s.nom))}</span>`).join("")}</div>` : ""}
+    `<div class="bb" ${m.tinch ? 'style="border:2px solid var(--sf)"' : ""}>${m.tinch ? `<span class="tag t-sf" style="margin-bottom:6px">${ic("hand", 14)}</span> ` : ""}${esc(m.content).replace(/\n/g, "<br>")}
+      ${m.manbalar?.length ? `<div class="src">${m.manbalar.slice(0, 3).map(s => `<span class="tag t-gr" title="${esc(s.manba)}">${t("legal")}: ${esc(tx(s.qisqa || s.manba))} — ${esc(tx(s.nom))}</span>`).join("")}</div>` : ""}
+      ${m.kelishuv ? `<div class="card" style="margin-top:10px;padding:12px;border:2px solid var(--sf)"><div class="stl">${ic("hand", 14)} ${t("deal_t")}</div><p class="sm" style="margin-top:6px">${esc(m.kelishuv)}</p><button class="btn sec cpk" data-i="${i}" style="margin-top:8px">${ic("copy", 18)} ${t("copy")}</button></div>` : ""}
       ${m.link ? `<div class="cta"><a class="btn" href="#c/${m.link}" style="text-decoration:none">${t("timeline")}</a></div>` : ""}
       ${m.taklif && !m.sent ? claimCard(m, i) : ""}
       <div class="sm mut" style="margin-top:6px">${t("advisory")}</div></div>`).join("") + (typing ? `<div class="bb typing"><span></span><span></span><span></span></div>` : "");
   el.querySelectorAll(".cc").forEach(bindClaim);
+  el.querySelectorAll(".cpk").forEach(b => b.onclick = () => copyText(CHAT[+b.dataset.i].kelishuv));
   window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
 }
-// chat ichidagi ariza kartasi: matn, yo'nalish, yaqin MChJ, ixtiyoriy rasm — bir bosishda yuborish
+async function ask(q, ovoz) {
+  CHAT.push({ role: "user", content: q }); drawChat(true);
+  try {
+    const r = await api("/api/chat", { json: { messages: CHAT.map(m => ({ role: m.role, content: m.content, tinch: m.tinch })), lang: LANG, ovoz, rejim: MODE } });
+    CHAT.push({ role: "assistant", content: r.javob, manbalar: r.manbalar, taklif: r.murojaat_taklifi, kelishuv: r.kelishuv, tinch: r.tinch });
+    speak(r.javob);
+  } catch (e) { CHAT.push({ role: "assistant", content: "⚠ " + e.message }); if (e.status === 402) setTimeout(() => location.hash = "#profile", 1500); }
+  saveChat(); drawChat();
+}
+// chat ichidagi ariza kartasi
 function claimCard(m, i) {
   const tk = m.taklif;
   return `<div class="card cc" data-i="${i}" style="margin-top:10px;padding:12px;border:2px solid var(--em)">
     <div class="stl">${t("chat_claim")}</div>
-    <div class="row" style="flex-wrap:wrap;margin-top:8px">${tk.yo_nalish.map(y => `<span class="tag ${ORG_TAG[y.organ]}">${orgName(y.organ)}</span>`).join("")}<span class="tag ${SEV_TAG[tk.jiddiylik] || "t-gr"}">${t("sev_" + (tk.jiddiylik || "o'rta"))}</span></div>
+    <div class="row" style="flex-wrap:wrap;margin-top:8px">${tk.yo_nalish.map(y => `<span class="tag ${ORG_TAG[y.organ]}">${orgShort(y.organ)}</span>`).join("")}<span class="tag ${SEV_TAG[tk.jiddiylik] || "t-gr"}">${t("sev_" + (tk.jiddiylik || "o'rta"))}</span></div>
     <textarea class="cct" rows="3" style="margin-top:8px">${esc(tk.matn)}</textarea>
     <select class="ccs" style="margin-top:8px"><option value="">${t("pick_store")}…</option></select>
     <label class="up" style="margin-top:8px;padding:10px"><span class="ic" style="background:var(--eml);color:var(--em);width:36px;height:36px">${ic("cam", 18)}</span><span class="ccf">${t("attach")}</span><input type="file" accept="image/*,application/pdf" class="ccu"></label>
     ${tk.yo_nalish.some(y => y.organ !== "RAQOBAT") ? `<div class="sm mut" style="margin-top:8px">${t("art25")}</div>` : ""}
-    <button class="btn ccb" style="margin-top:10px">${ic("send", 18)} ${t("claim_send")}</button>
+    ${ME ? `<div class="sm mut" style="margin-top:6px">${ic("user", 14)} ${esc(ME.fio)} · OneID</div>` : `<div class="sm mut" style="margin-top:6px">${t("need_login")}</div>`}
+    <button class="btn ccb" style="margin-top:10px">${ic("send", 18)} ${ME ? t("claim_send") : t("login_send")}</button>
     <a href="#new" class="sm" style="display:block;text-align:center;margin-top:8px;color:var(--em)" data-more="1">${t("more_detail")}</a></div>`;
 }
+function geo(cb) {
+  const demo = () => cb(41.2770, 69.2050, true);
+  if (!navigator.geolocation) return demo();
+  navigator.geolocation.getCurrentPosition(p => { const { latitude: la, longitude: lo } = p.coords; (la < 41.15 || la > 41.42 || lo < 69.1 || lo > 69.45) ? demo() : cb(la, lo, false); }, demo, { timeout: 5000 });
+}
 function bindClaim(card) {
-  const m = CHAT[+card.dataset.i], st = m._st || (m._st = { files: [], ocr: null, near: [] });
+  const m = CHAT[+card.dataset.i], st = m._st || (m._st = { dalillar: [], ocr: null, near: [] });
   const sel = card.querySelector(".ccs");
   const fill = () => { sel.innerHTML = `<option value="">${t("pick_store")}…</option>` + st.near.map(b => `<option value="${b.id}" ${st.biz === b.id ? "selected" : ""}>${esc(b.nom)} · ${b.masofa} ${t("m")}</option>`).join(""); };
-  if (st.near.length) fill(); else {
-    const go = async (la, lo) => { st.lat = la; st.lng = lo; st.near = await api(`/api/businesses/near?lat=${la}&lng=${lo}`); st.biz = st.near[0]?.id; fill(); };
-    const demo = () => go(41.2770, 69.2050);
-    if (navigator.geolocation) navigator.geolocation.getCurrentPosition(p => { const { latitude: la, longitude: lo } = p.coords; (la < 41.15 || la > 41.42 || lo < 69.1 || lo > 69.45) ? demo() : go(la, lo); }, demo, { timeout: 5000 }); else demo();
-  }
+  if (st.near.length) fill(); else geo(async (la, lo) => { st.lat = la; st.lng = lo; st.near = await api(`/api/businesses/near?lat=${la}&lng=${lo}`); st.biz = st.near[0]?.id; fill(); });
   sel.onchange = () => st.biz = +sel.value || null;
   card.querySelector("[data-more]").onclick = () => sessionStorage.setItem("draft", card.querySelector(".cct").value);
   card.querySelector(".ccu").onchange = async e => {
     const f = e.target.files[0]; if (!f) return; card.querySelector(".ccf").innerHTML = `<span class="spin dk"></span> ${t("reading")}`;
     const fd = new FormData(); fd.append("file", f);
-    try { const r = await api("/api/ocr", { method: "POST", body: fd }); st.files.push(r.fayl); if (r.ocr?.ok) st.ocr = r.ocr;
-      card.querySelector(".ccf").textContent = `✓ ${f.name}` + (r.ocr?.muddati_otgan ? ` · ${t("expired")}` : ""); } catch (err) { toast(err.message); card.querySelector(".ccf").textContent = t("attach"); }
+    try { const r = await api("/api/ocr", { method: "POST", body: fd }); st.dalillar.push(r.dalil); if (r.ocr?.ok) st.ocr = r.ocr;
+      card.querySelector(".ccf").textContent = `✓ ${f.name} · ${t("sealed")}` + (r.ocr?.muddati_otgan ? ` · ${t("expired")}` : ""); } catch (err) { toast(err.message); card.querySelector(".ccf").textContent = t("attach"); }
   };
   card.querySelector(".ccb").onclick = async () => {
     const b = card.querySelector(".ccb"); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
     try {
+      if (!ME) await login();
       const text = card.querySelector(".cct").value.trim();
-      const pv = await api("/api/complaints/preview", { json: { text, ocr: st.ocr, business_id: st.biz, files: st.files } });
-      const c = await api("/api/complaints", { json: { text, ocr: st.ocr, files: st.files, business_id: st.biz, lat: st.lat, lng: st.lng, talabnoma: pv.talabnoma, lang: LANG } });
+      const c = await api("/api/complaints", { json: { text, ocr: st.ocr, dalillar: st.dalillar, business_id: st.biz, lat: st.lat, lng: st.lng, lang: LANG } });
       m.sent = true; delete m._st;
-      const msg = `${t("claim_sent")}: № ${c.code}. ${c.ai.yo_nalish.map(y => orgName(y.organ)).join(", ")}.` + (c.ai.yo_nalish.some(y => y.organ !== "RAQOBAT") ? ` ${t("art25")}.` : "");
-      CHAT.push({ role: "assistant", content: msg, link: c.id }); speak(msg);
-      sessionStorage.setItem("chat", JSON.stringify(CHAT.slice(-20).map(x => { const y = { ...x }; delete y._st; return y; }))); drawChat();
+      const msg = `${t("claim_sent")}: № ${c.code}. ${c.ai.yo_nalish.map(y => orgShort(y.organ)).join(", ")}.` + (c.ai.yo_nalish.some(y => y.organ !== "RAQOBAT") ? ` ${t("art25")}.` : "");
+      CHAT.push({ role: "assistant", content: msg, link: c.id }); speak(msg); saveChat(); drawChat();
     } catch (e) { toast(e.message); b.disabled = false; b.textContent = t("claim_send"); }
   };
-}
-async function ask(q) {
-  CHAT.push({ role: "user", content: q }); drawChat(true);
-  try {
-    const r = await api("/api/chat", { json: { messages: CHAT.map(m => ({ role: m.role, content: m.content })), lang: LANG } });
-    CHAT.push({ role: "assistant", content: r.javob, manbalar: r.manbalar, taklif: r.murojaat_taklifi });
-    speak(r.javob);
-  } catch (e) { CHAT.push({ role: "assistant", content: "⚠ " + e.message }); }
-  sessionStorage.setItem("chat", JSON.stringify(CHAT.slice(-20).map(x => { const y = { ...x }; delete y._st; return y; }))); drawChat();
 }
 
 // ---------------------------------------------------------------- murojaat (4 qadam)
 let W = null;
 function wizard() {
-  if (!W) W = { step: 1, text: sessionStorage.getItem("draft") || "", files: [], ocr: null, ocrList: [], lat: null, lng: null, biz: null, near: [], preview: null };
+  if (!W) W = { step: 1, text: sessionStorage.getItem("draft") || "", dalillar: [], ocr: null, ocrList: [], lat: null, lng: null, biz: null, near: [], preview: null };
   sessionStorage.removeItem("draft");
   const st = W.step;
   const head = `<div class="row" style="justify-content:space-between"><div class="h2">${t("w_title")}</div><span class="tag t-gr">${st}/4</span></div>
@@ -236,7 +270,7 @@ function wizard() {
     $("#view").innerHTML = head + `
       <label class="up"><span class="ic" style="background:var(--eml);color:var(--em)">${ic("cam")}</span>${t("photo_label")}<input type="file" accept="image/*" capture="environment" id="f1"></label>
       <label class="up"><span class="ic" style="background:var(--sfl);color:#9A5B07">${ic("doc")}</span>${t("upload_doc")}<input type="file" accept="image/*,application/pdf" id="f2"></label>
-      <div id="evs">${W.ocrList.map(evHTML).join("")}</div>` + nav(W.files.length ? t("next") : t("skip"));
+      <div id="evs">${W.ocrList.map(evHTML).join("")}</div>` + nav(W.dalillar.length ? t("next") : t("skip"));
     ["#f1", "#f2"].forEach(id => $(id).onchange = e => e.target.files[0] && upload(e.target.files[0]));
     bindManual();
     $("#bk").onclick = () => { W.step = 1; wizard(); }; $("#nx").onclick = () => { W.step = 3; wizard(); };
@@ -250,13 +284,14 @@ function wizard() {
   }
   if (st === 4) {
     $("#view").innerHTML = head + `<div id="res" style="text-align:center;padding:40px"><span class="spin dk"></span></div>`;
-    api("/api/complaints/preview", { json: { text: W.text, ocr: W.ocr, business_id: W.biz?.id, files: W.files } }).then(p => { W.preview = p; drawResult(head, nav); })
+    api("/api/complaints/preview", { json: { text: W.text, ocr: W.ocr, business_id: W.biz?.id, dalillar: W.dalillar } }).then(p => { W.preview = p; drawResult(head, nav); })
       .catch(e => toast(e.message));
   }
 }
 function evHTML(e) {
   const o = e.ocr || {};
   const img = /\.(jpg|jpeg|png|webp|heic)$/i.test(e.fayl) ? `<img src="/api/uploads/${e.fayl}">` : `<div class="up" style="margin:0;width:64px;height:64px;justify-content:center">${ic("doc")}</div>`;
+  const seal = e.dalil ? `<div class="sm mut" style="margin-top:4px">🔒 SHA-256 ${e.dalil.sha256.slice(0, 12)}… · ${t("sealed")}</div>` : "";
   let body;
   if (o.ok) {
     const exp = o.muddati_otgan === true ? `<span class="tag t-red">${t("expired")} · ${o.necha_kun} ${t("days_ago")}</span>` : o.muddati_otgan === false ? `<span class="tag t-em">${t("valid")}</span>` : "";
@@ -268,7 +303,7 @@ function evHTML(e) {
   } else if (e.loading) body = `<span class="spin dk"></span> <span class="mut">${t("reading")}</span>`;
   else body = `<div class="sm mut">${t("ocr_fail")}</div><div class="row" style="margin-top:8px"><input type="date" data-f="${e.fayl}" class="md"><button class="tag t-em mdb" data-f="${e.fayl}">${t("check")}</button></div>
       <label class="row sm" style="margin-top:8px"><input type="checkbox" class="mfc" data-f="${e.fayl}"> ${t("no_receipt")}</label>`;
-  return `<div class="card ev" style="padding:12px">${img}<div style="flex:1;min-width:0">${body}</div></div>`;
+  return `<div class="card ev" style="padding:12px">${img}<div style="flex:1;min-width:0">${body}${seal}</div></div>`;
 }
 function bindManual() {
   document.querySelectorAll(".mdb").forEach(b => b.onclick = async () => {
@@ -287,7 +322,7 @@ async function upload(file) {
   const fd = new FormData(); fd.append("file", file);
   try {
     const r = await api("/api/ocr", { method: "POST", body: fd });
-    Object.assign(tmp, r, { loading: false }); W.files.push(r.fayl); mergeOcr();
+    Object.assign(tmp, r, { loading: false }); W.dalillar.push(r.dalil); mergeOcr();
   } catch (e) { toast(e.message); W.ocrList.pop(); }
   if ($("#evs")) { $("#evs").innerHTML = W.ocrList.map(evHTML).join(""); bindManual(); $("#nx").textContent = t("next"); }
 }
@@ -300,30 +335,35 @@ function initMap() {
 function drawStores() {
   $("#stores").innerHTML = W.near.length ? `<div class="stl" style="margin-top:14px">${t("near_title")}</div>` + W.near.map(b => `
     <button class="store ${W.biz?.id === b.id ? "on" : ""}" data-id="${b.id}"><span class="ic">${ic("store")}</span>
-      <span style="flex:1"><b>${esc(b.nom)}</b><br><span class="sm mut">${esc(tx(b.tuman))} · ${b.masofa} ${t("m")} · STIR ${b.stir}</span></span><span class="tag t-gr">${t("sample")}</span></button>`).join("") : "";
+      <span style="flex:1"><b>${esc(b.nom)}</b><br><span class="sm mut">${esc(tx(b.tuman))} · ${b.masofa} ${t("m")}</span><br><span class="sm mut">STIR ${b.stir}</span></span><span class="tag t-gr">${t("sample")}</span></button>`).join("") : "";
   document.querySelectorAll(".store").forEach(s => s.onclick = () => { W.biz = W.near.find(b => b.id === +s.dataset.id); drawStores(); $("#nx").disabled = false; focusBiz(); });
   if (MAP) { mk.forEach(m => m.remove()); mk = W.near.map(b => L.circleMarker([b.lat, b.lng], { radius: W.biz?.id === b.id ? 10 : 7, color: "#fff", weight: 2, fillColor: W.biz?.id === b.id ? "#0B6E4F" : "#B9AC93", fillOpacity: 1 }).addTo(MAP));
     if (W.lat) mk.push(L.circleMarker([W.lat, W.lng], { radius: 8, color: "#fff", weight: 3, fillColor: "#2F6FB5", fillOpacity: 1 }).addTo(MAP)); }
 }
 function focusBiz() { if (MAP && W.biz) MAP.flyTo([W.biz.lat, W.biz.lng], 16, { duration: .6 }); }
-async function locate() {
-  const go = async (lat, lng, demo) => {
-    W.lat = lat; W.lng = lng; $("#locNote").textContent = demo ? t("demo_loc") : "";
+function locate() {
+  geo(async (lat, lng, demo) => {
+    W.lat = lat; W.lng = lng; if ($("#locNote")) $("#locNote").textContent = demo ? t("demo_loc") : "";
     W.near = await api(`/api/businesses/near?lat=${lat}&lng=${lng}`); if (!W.biz) W.biz = W.near[0];
-    if (MAP) MAP.setView([lat, lng], 15); drawStores(); $("#nx").disabled = !W.biz;
-  };
-  if (!navigator.geolocation) return go(41.2770, 69.2050, true);
-  navigator.geolocation.getCurrentPosition(p => {
-    const { latitude: la, longitude: lo } = p.coords;
-    // Toshkentdan tashqarida bo'lsa (demo ma'lumotlar faqat Toshkent uchun) — Chilonzor
-    if (la < 41.15 || la > 41.42 || lo < 69.1 || lo > 69.45) go(41.2770, 69.2050, true); else go(la, lo, false);
-  }, () => go(41.2770, 69.2050, true), { timeout: 6000 });
+    if (MAP) MAP.setView([lat, lng], 15); if ($("#stores")) { drawStores(); $("#nx").disabled = !W.biz; }
+  });
 }
 function drawResult(head, nav) {
-  const p = W.preview, a = p.ai;
-  $("#view").innerHTML = head + `
-    <div class="sm mut" style="margin-top:6px">${t("routing")}</div>
-    ${a.yo_nalish.map(y => `<div class="route"><span class="tag ${ORG_TAG[y.organ]}" style="font-size:14px">${esc(y.qisqa)}</span><div><div class="o">${orgName(y.organ)}</div><div class="sm mut">${turName(Object.keys(TUR).find(k => TUR[k][0] === y.sabab) || "") || esc(y.sabab)}</div></div></div>`).join("")}
+  const p = W.preview, a = p.ai, mt = a.mantiqiy;
+  const checkCard = `<div class="card" style="margin-top:10px;border:2px solid ${mt.asos === "asosli" ? "var(--em)" : "var(--sf)"}">
+    <div class="row" style="justify-content:space-between"><span class="stl">${t("check_t")}</span><span class="tag ${mt.asos === "asosli" ? "t-em" : "t-sf"}">${mt.asos === "asosli" ? t("valid_ok") : t(mt.asos)} · ${Math.round(mt.ishonch * 100)}%</span></div>
+    ${mt.izoh ? `<p style="margin-top:8px">${esc(tx(mt.izoh))}</p>` : ""}</div>`;
+  if (mt.asos !== "asosli") {
+    $("#view").innerHTML = head + checkCard + (p.kelishuv ? `<div class="card" style="margin-top:12px"><div class="stl">${ic("hand", 14)} ${t("deal_t")}</div>
+      <textarea id="kel" rows="5" style="margin-top:8px">${esc(tx(p.kelishuv))}</textarea><button class="btn" id="cpk" style="margin-top:8px">${ic("copy", 18)} ${t("copy")}</button></div>` : "") +
+      `<button class="btn sec" id="rw" style="margin-top:14px">${t("rewrite")}</button>`;
+    if ($("#cpk")) $("#cpk").onclick = () => copyText($("#kel").value);
+    $("#rw").onclick = () => { W.step = 1; wizard(); };
+    return;
+  }
+  $("#view").innerHTML = head + checkCard + `
+    <div class="sm mut" style="margin-top:10px">${t("routing")}</div>
+    ${a.yo_nalish.map(y => `<div class="route"><span class="tag ${ORG_TAG[y.organ]}" style="font-size:13px">${orgShort(y.organ)}</span><div><div class="o">${orgName(y.organ)}</div><div class="sm mut">${turName(Object.keys(TUR).find(k => TUR[k][0] === y.sabab) || "") || esc(y.sabab)}</div></div></div>`).join("")}
     <div class="card" style="margin-top:12px">
       <div class="kv"><span>${t("type")}</span><b>${turName(a.tur)}</b></div>
       <div class="kv"><span>${t("severity")}</span><span class="tag ${SEV_TAG[a.jiddiylik]}">${t("sev_" + a.jiddiylik)}</span></div>
@@ -332,62 +372,136 @@ function drawResult(head, nav) {
       <div class="kv"><span>MChJ</span><b>${esc(W.biz?.nom || "—")}</b></div>
       <div class="sm mut" style="margin-top:8px">${ic("alert", 14)} ${t("human")}</div>
     </div>
+    <button class="btn ${hasPlan("pro") ? "ghost" : "sec"}" id="hb" style="margin-top:12px">${ic(hasPlan("pro") ? "scale" : "lock", 18)} ${t("legal_eval")}</button><div id="hbr"></div>
+    <div class="stl" style="margin-top:16px">${t("gov_claim")}</div>
+    ${ME ? "" : `<div class="sm mut" style="margin-top:6px">${t("need_login")}</div>`}
+    <textarea id="mur" class="claim" style="margin-top:8px">${esc(tx(p.murojaat))}</textarea>
     <div class="stl" style="margin-top:16px">${t("claim")}</div>
-    <textarea id="claim" class="claim" style="margin-top:8px">${esc(tx(p.talabnoma))}</textarea>
-    <button class="btn sec" id="dlc" style="margin-top:8px">${ic("dl", 18)} ${t("download")} (.txt)</button>` + nav(`${ic("send", 18)} ${t("send")}`);
+    <textarea id="claim" class="claim" style="margin-top:8px;min-height:180px">${esc(tx(p.talabnoma))}</textarea>
+    <button class="btn sec" id="dlc" style="margin-top:8px">${ic("dl", 18)} ${t("download")} (.txt)</button>` + nav(`${ic("send", 18)} ${ME ? t("send") : t("login_send")}`);
   $("#bk").onclick = () => { W.step = 3; wizard(); };
-  $("#dlc").onclick = () => { const b = new Blob([$("#claim").value], { type: "text/plain;charset=utf-8" }); const u = URL.createObjectURL(b); const x = document.createElement("a"); x.href = u; x.download = "talabnoma.txt"; x.click(); };
+  $("#hb").onclick = legalEval;
+  $("#dlc").onclick = () => { const b = new Blob([$("#mur").value + "\n\n\n" + $("#claim").value], { type: "text/plain;charset=utf-8" }); const u = URL.createObjectURL(b); const x = document.createElement("a"); x.href = u; x.download = "ariza_va_talabnoma.txt"; x.click(); };
   $("#nx").onclick = async () => {
     $("#nx").disabled = true; $("#nx").innerHTML = '<span class="spin"></span>';
     try {
-      const c = await api("/api/complaints", { json: { text: W.text, ocr: W.ocr, files: W.files, business_id: W.biz?.id, lat: W.lat, lng: W.lng, talabnoma: $("#claim").value, lang: LANG } });
+      if (!ME) { await login(); const pv = await api("/api/complaints/preview", { json: { text: W.text, ocr: W.ocr, business_id: W.biz?.id, dalillar: W.dalillar } }); $("#mur").value = pv.murojaat; $("#claim").value = pv.talabnoma; }
+      const c = await api("/api/complaints", { json: { text: W.text, ocr: W.ocr, dalillar: W.dalillar, business_id: W.biz?.id, lat: W.lat, lng: W.lng, talabnoma: $("#claim").value, murojaat: $("#mur").value, lang: LANG } });
       W = null;
       $("#view").innerHTML = `<div class="ok"><div class="c">${ic("check", 44, 3)}</div><div class="h1">${t("sent")}</div><p class="mut" style="margin-top:8px">${t("sent_sub")}</p>
         <div class="tag t-gr" style="margin-top:12px">№ ${c.code}</div></div><a class="btn" href="#c/${c.id}" style="text-decoration:none">${t("timeline")}</a>`;
     } catch (e) { toast(e.message); $("#nx").disabled = false; $("#nx").textContent = t("send"); }
   };
 }
+async function legalEval() {
+  if (!hasPlan("pro")) { toast(t("locked_pro")); location.hash = "#profile"; return; }
+  $("#hbr").innerHTML = `<div style="text-align:center;padding:16px"><span class="spin dk"></span></div>`;
+  try {
+    const r = await api("/api/huquqiy-baho", { json: { text: W.text, ocr: W.ocr, lang: LANG } });
+    const li = arr => (arr || []).map(x => `<li>${esc(x)}</li>`).join("");
+    $("#hbr").innerHTML = `<div class="card" style="margin-top:10px;border:2px solid var(--vio)"><div class="row" style="justify-content:space-between"><span class="stl">${ic("scale", 14)} ${t("legal_eval")}</span><span class="tag t-vio">${esc(r.asoslilik || "")}</span></div>
+      <p style="margin-top:8px">${esc(r.xulosa || "")}</p>
+      ${r.qonuniy_asoslar?.length ? `<div class="sm" style="margin-top:8px"><b>${t("legal")}:</b><ul style="margin-left:18px">${li(r.qonuniy_asoslar)}</ul></div>` : ""}
+      ${r.kuchli?.length ? `<div class="sm" style="margin-top:6px"><b>+</b><ul style="margin-left:18px">${li(r.kuchli)}</ul></div>` : ""}
+      ${r.zaif?.length ? `<div class="sm" style="margin-top:6px"><b>−</b><ul style="margin-left:18px">${li(r.zaif)}</ul></div>` : ""}
+      ${r.kerakli_dalillar?.length ? `<div class="sm" style="margin-top:6px"><b>${t("evidence")}:</b><ul style="margin-left:18px">${li(r.kerakli_dalillar)}</ul></div>` : ""}
+      ${r.tavsiya ? `<p class="sm" style="margin-top:8px"><b>→</b> ${esc(r.tavsiya)}</p>` : ""}<div class="sm mut" style="margin-top:6px">${t("advisory")}</div></div>`;
+  } catch (e) { $("#hbr").innerHTML = ""; toast(e.message); }
+}
 
 // ---------------------------------------------------------------- murojaatlarim
-const ST_TAG = { xabar: "t-blu", yuborildi: "t-gr", boshqarmada: "t-blu", organda: "t-sf", mchj_javob: "t-em", hal_qilindi: "t-em", rad_etildi: "t-red" };
+const ST_TAG = { xabar: "t-blu", dalil: "t-gr", yuborildi: "t-gr", boshqarmada: "t-blu", organda: "t-sf", mchj_javob: "t-em", hal_qilindi: "t-em", rad_etildi: "t-red" };
 async function myList() {
   $("#view").innerHTML = `<div class="h2">${t("nav_my")}</div><div id="ls"><div style="text-align:center;padding:30px"><span class="spin dk"></span></div></div>`;
   const items = await api("/api/my");
   $("#ls").innerHTML = items.length ? items.map(c => `<a class="card item" href="#c/${c.id}">
       <div class="row" style="justify-content:space-between"><span class="tag t-gr">№ ${c.code}</span><span class="tag ${ST_TAG[c.status]}">${t("st_" + c.status)}</span></div>
       <div style="margin-top:8px;font-weight:600">${esc(c.text.slice(0, 110))}${c.text.length > 110 ? "…" : ""}</div>
-      <div class="row sm mut" style="margin-top:8px;flex-wrap:wrap">${(c.organlar || []).map(o => `<span class="tag ${ORG_TAG[o]}">${orgName(o)}</span>`).join("")} · ${fmt(c.created)}</div></a>`).join("")
+      <div class="row sm mut" style="margin-top:8px;flex-wrap:wrap">${(c.organlar || []).map(o => `<span class="tag ${ORG_TAG[o]}">${orgShort(o)}</span>`).join("")} · ${fmt(c.created)}${(c.dalillar || []).length ? ` · 🔒 ${c.dalillar.length}` : ""}${c.baho ? ` · ${"★".repeat(c.baho)}` : ""}</div></a>`).join("")
     : `<div class="card" style="text-align:center;margin-top:12px"><p class="mut">${t("empty_my")}</p><a class="btn" href="#new" style="margin-top:12px;text-decoration:none">${t("file_complaint")}</a></div>`;
 }
 async function detail(id) {
   $("#view").innerHTML = `<div style="text-align:center;padding:30px"><span class="spin dk"></span></div>`;
   const c = await api("/api/complaints/" + id);
   const order = ["yuborildi", "boshqarmada", "organda", "mchj_javob", "hal_qilindi"];
+  const canRate = ["mchj_javob", "hal_qilindi"].includes(c.status) && !c.baho;
   $("#view").innerHTML = `<a href="#my" class="row mut" style="text-decoration:none">${ic("back", 18)} ${t("nav_my")}</a>
     <div class="row" style="justify-content:space-between;margin-top:10px"><div class="h2">№ ${c.code}</div><span class="tag ${ST_TAG[c.status]}">${t("st_" + c.status)}</span></div>
     <div class="card" style="margin-top:12px"><div>${esc(c.text)}</div>
-      <div class="row" style="margin-top:10px;flex-wrap:wrap">${(c.organlar || []).map(o => `<span class="tag ${ORG_TAG[o]}">${orgName(o)}</span>`).join("")}<span class="tag ${SEV_TAG[c.jiddiylik]}">${t("sev_" + c.jiddiylik)}</span></div>
+      <div class="row" style="margin-top:10px;flex-wrap:wrap">${(c.organlar || []).map(o => `<span class="tag ${ORG_TAG[o]}">${orgShort(o)}</span>`).join("")}<span class="tag ${SEV_TAG[c.jiddiylik]}">${t("sev_" + c.jiddiylik)}</span></div>
       ${c.business ? `<div class="sm mut" style="margin-top:8px">${ic("store", 14)} ${esc(c.business.nom)} · ${esc(tx(c.business.tuman))}</div>` : ""}
-      ${(c.files || []).length ? `<div class="row" style="margin-top:10px">${c.files.map(f => /\.(jpg|jpeg|png|webp)$/i.test(f) ? `<img src="/api/uploads/${f}" style="width:64px;height:64px;border-radius:12px;object-fit:cover">` : `<a class="tag t-gr" href="/api/uploads/${f}" target="_blank">PDF</a>`).join("")}</div>` : ""}</div>
+      ${c.korib_muddati ? `<div class="sm mut" style="margin-top:4px">${t("deadline28")}: ${fmt(c.korib_muddati)}</div>` : ""}</div>
+    ${(c.dalillar || []).length ? `<div class="stl" style="margin-top:16px">${t("evidence")}</div><div class="card">${c.dalillar.map(d => `<div class="ev" style="margin-top:0;align-items:center">${/\.(jpg|jpeg|png|webp)$/i.test(d.fayl) ? `<img src="/api/uploads/${d.fayl}">` : `<a class="tag t-gr" href="/api/uploads/${d.fayl}" target="_blank">PDF</a>`}<div class="sm"><b>${esc(d.nom || d.fayl)}</b><br><span class="mut">🔒 SHA-256 ${esc((d.sha256 || "").slice(0, 16))}… · ${d.vaqt ? fmt(d.vaqt) : ""}</span></div></div>`).join("")}</div>` : ""}
     ${c.biz_reply ? `<div class="card" style="margin-top:12px;border:2px solid var(--em)"><span class="tag t-em">${t("biz_answer")}</span><div style="margin-top:8px">${esc(c.biz_reply)}</div></div>` : ""}
+    ${canRate ? `<div class="card" style="margin-top:12px;border:2px solid var(--sf)"><div class="stl">${t("rate_t")}</div><p class="sm mut" style="margin-top:6px">${t("rate_note")}</p>
+      <div class="row" id="stars" style="margin-top:10px;gap:6px">${[1, 2, 3, 4, 5].map(i => `<button data-s="${i}" style="color:#D6CDBB">${ic("star", 34, 1.6)}</button>`).join("")}</div>
+      <textarea id="rz" rows="2" style="margin-top:10px" placeholder="…"></textarea><button class="btn" id="rs" style="margin-top:10px" disabled>${t("rate_send")}</button></div>` : ""}
+    ${c.baho ? `<div class="card" style="margin-top:12px"><span class="stl">${t("rated")}</span> <b style="color:var(--sf);font-size:20px">${"★".repeat(c.baho)}${"☆".repeat(5 - c.baho)}</b></div>` : ""}
     <div class="stl" style="margin-top:18px">${t("timeline")}</div>
     <div class="card tl">${(c.events || []).map(e => `<div class="s"><div class="d"><b>${ic("check", 14, 3)}</b><i></i></div><div class="x"><b>${t("st_" + e.status)}</b><small>${esc(tx(e.matn))} · ${fmt(e.t)}</small></div></div>`).join("")}
       ${order.slice(order.indexOf(c.status) + 1).map(s => `<div class="s" style="opacity:.4"><div class="d"><b style="background:#D6CDBB">·</b><i></i></div><div class="x"><b>${t("st_" + s)}</b></div></div>`).join("")}</div>
+    ${c.murojaat ? `<details class="card right"><summary>${ic("doc", 18)} ${t("gov_claim")}</summary><p style="white-space:pre-wrap;font-size:13.5px">${esc(c.murojaat)}</p></details>` : ""}
     ${c.talabnoma ? `<details class="card right"><summary>${ic("doc", 18)} ${t("claim")}</summary><p style="white-space:pre-wrap;font-size:13.5px">${esc(c.talabnoma)}</p></details>` : ""}`;
+  if (canRate) {
+    let v = 0;
+    document.querySelectorAll("#stars button").forEach(b => b.onclick = () => { v = +b.dataset.s; document.querySelectorAll("#stars button").forEach(x => x.style.color = +x.dataset.s <= v ? "#E39B2D" : "#D6CDBB"); $("#rs").disabled = false; });
+    $("#rs").onclick = async () => { await api(`/api/complaints/${id}/baho`, { json: { ball: v, izoh: $("#rz").value } }); toast("✓"); detail(id); };
+  }
 }
 
-// ---------------------------------------------------------------- huquqlar
+// ---------------------------------------------------------------- huquqlar (ovozli tushuntirish)
 let KB = null;
 async function rights() {
   KB = KB || await api("/api/huquqlar");
   const lk = LANG === "uzc" ? "uz" : LANG;
-  const block = (arr, title) => `<div class="stl" style="margin-top:16px">${title}</div>` + arr.map(x => `<details class="card right" data-s="${esc((x.uz.join(" ") + x[lk].join(" ") + x.kalit).toLowerCase())}">
-      <summary><span class="tag t-em">${ic("shield", 14)}</span>${esc(tx(x[lk][0]))}</summary><p>${esc(tx(x[lk][1]))}</p></details>`).join("");
-  $("#view").innerHTML = `<div class="h2">${t("rights_t")}</div><input type="text" id="rs" placeholder="${t("search")}" style="margin-top:12px">
-    ${block(KB.huquqlar, t("rights_t"))}${block(KB.majburiyatlar, t("duties_t"))}
+  const block = (arr, title) => `<div class="stl" style="margin-top:16px">${title}</div>` + arr.map(x => `<details class="card right" data-id="${x.id}" data-s="${esc((x.uz.join(" ") + x[lk].join(" ") + (x.kalit || "")).toLowerCase())}">
+      <summary><span class="tag t-em">${ic("shield", 14)}</span><span style="flex:1">${esc(tx(x[lk][0]))}</span><button class="tag t-sf say" data-id="${x.id}" title="${t("listen")}">${ic("vol", 16)}</button></summary>
+      <p>${esc(tx(x[lk][1]))}</p>${x.manba ? `<p class="sm mut">${t("legal")}: ${esc(tx(x.manba))}</p>` : ""}</details>`).join("");
+  const all = [...KB.huquqlar, ...KB.majburiyatlar, ...(KB.qonunlar || [])];
+  $("#view").innerHTML = `<div class="row" style="gap:14px;align-items:center">${boboHTML(84)}<div style="flex:1"><div class="h2">${t("rights_t")}</div>
+      <button class="btn" id="all" style="margin-top:8px;padding:10px">${ic("vol", 18)} ${t("listen")}</button></div></div>
+    <input type="text" id="rs" placeholder="${t("search")}" style="margin-top:14px">
+    ${block(KB.huquqlar, t("rights_t"))}${block(KB.majburiyatlar, t("duties_t"))}${block(KB.qonunlar || [], t("law_t"))}
     <p class="sm mut" style="margin-top:14px">${esc(tx(KB.manba))}. ${esc(tx(KB.eslatma))}</p>`;
+  $(".bobo").style.margin = "0";
   $("#rs").oninput = e => { const q = e.target.value.toLowerCase(); document.querySelectorAll(".right").forEach(d => d.style.display = d.dataset.s.includes(q) ? "" : "none"); };
+  const sayOne = x => `${x[lk][0]}. ${x[lk][1]}`;
+  document.querySelectorAll(".say").forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); const x = all.find(y => y.id === b.dataset.id); document.querySelector(`details[data-id="${x.id}"]`).open = true; speak(sayOne(x)); });
+  // barchasini ketma-ket: huquqlar, keyin majburiyatlar
+  $("#all").onclick = () => {
+    const list = [...KB.huquqlar, ...KB.majburiyatlar]; let i = 0;
+    const next = () => { if (i >= list.length || !location.hash.startsWith("#rights")) return; const x = list[i++];
+      document.querySelectorAll("details.right").forEach(d => d.open = d.dataset.id === x.id); document.querySelector(`details[data-id="${x.id}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      speak(sayOne(x), next); };
+    next();
+  };
+}
+
+// ---------------------------------------------------------------- profil: OneID va tariflar
+async function profile() {
+  await loadMe();
+  const P = await api("/api/plans");
+  const price = p => p.narx ? `${p.narx.toLocaleString("ru-RU")} ${t("per_month")}` : t("free");
+  $("#view").innerHTML = `<div class="h2">${t("nav_profile")}</div>
+   ${ME ? `<div class="card" style="margin-top:12px"><div class="row"><div class="av" style="width:54px;height:54px;background:var(--eml);display:grid;place-items:center;color:var(--em)">${ic("user", 28)}</div>
+      <div style="flex:1"><b style="font-size:17px">${esc(ME.fio)}</b><div class="sm mut">OneID · ${esc(ME.manba === "oneid-demo" ? t("oneid_demo_note") : "sso.egov.uz")}</div></div></div>
+      <div class="kv" style="margin-top:10px"><span>${t("born")}</span><b>${esc(ME.tugilgan)}</b></div><div class="kv"><span>${t("address")}</span><b>${esc(tx(ME.manzil))}</b></div><div class="kv"><span>JSHSHIR</span><b>${esc(ME.jshshir)}</b></div>
+      <div class="kv"><span>${t("credits")}</span><span style="flex:1;max-width:170px"><div class="bar"><i style="width:${100 * ME.kredit_qoldi / ME.kredit_limit}%"></i></div></span><b>${ME.kredit_qoldi}/${ME.kredit_limit}</b></div>
+      <div class="grid2" style="margin-top:10px"><button class="btn sec" id="pk">${t("buy_pack")}</button><button class="btn ghost" id="lo">${t("logout")}</button></div></div>`
+    : `<div class="card" style="margin-top:12px;text-align:center"><p class="mut">${t("need_login")}</p><button class="btn" id="li" style="margin-top:12px">${ic("user", 20)} ${t("login_oneid")}</button><p class="sm mut" style="margin-top:8px">${t("oneid_demo_note")}</p></div>`}
+   <div class="stl" style="margin-top:18px">${t("plans_t")}</div>
+   ${Object.entries(P.plans).map(([k, p]) => `<div class="card" style="margin-top:10px;${ME?.plan === k ? "border:2px solid var(--em)" : ""}">
+      <div class="row" style="justify-content:space-between"><b class="L" style="font-size:20px">${p.nom}</b><b>${price(p)}</b></div>
+      <div class="sm mut">${p.kredit} ${t("credits").toLowerCase()} / oy</div>
+      <ul class="sm" style="margin:8px 0 0 18px">${p.imkoniyat.map(x => `<li>${esc(tx(x))}</li>`).join("")}</ul>
+      ${ME ? (ME.plan === k ? `<span class="tag t-em" style="margin-top:10px">${t("current")}</span>` : `<button class="btn ${k === "premium" ? "" : "ghost"} pl" data-p="${k}" style="margin-top:10px">${t("choose")}</button>`) : ""}</div>`).join("")}
+   <div class="card" style="margin-top:10px"><div class="sm">${Object.entries(P.narx).map(([k, v]) => `<div class="kv"><span>${{ chat: "Bobo javobi", huquqiy_baho: "Huquqiy baho", advokat: "AI advokat" }[k]}</span><b>${v} kr</b></div>`).join("")}</div></div>
+   <p class="sm mut" style="margin-top:10px">${t("plans_note")}</p>`;
+  if ($("#li")) $("#li").onclick = async () => { await login(); profile(); };
+  if ($("#lo")) $("#lo").onclick = logout;
+  if ($("#pk")) $("#pk").onclick = async () => { ME = await api("/api/kredit/paket", { method: "POST" }); profile(); };
+  document.querySelectorAll(".pl").forEach(b => b.onclick = async () => { ME = await api("/api/plan", { json: { plan: b.dataset.p } }); toast(ME.plan_info.nom); profile(); });
 }
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
-route();
+loadMe().then(route);

@@ -86,17 +86,41 @@ LANG = {"uz": "o'zbek tilida (lotin yozuvida)", "uzc": "o'zbek tilida (kirill yo
 SYSTEM = """Sen — "Donishmand bobo", iste'molchilar huquqlari bo'yicha mehribon va dono maslahatchisan.
 Qoidalar:
 - Javobni {lang} ber. Qisqa: 3-6 jumla, oddiy so'zlar bilan, ovoz chiqarib o'qishga mos (ro'yxat va belgilarsiz).
-- Faqat iste'molchi huquqlari, xarid, chek, kafolat, tovar qaytarish, reklama, sanitariya mavzularida maslahat ber.
-- Javobni pastdagi "MANBALAR"dagi qonun normalariga asosla. Oxirgi jumla: "Qonuniy asos: …" — faqat MANBALARdagi hujjat nomi va moddasini yoz.
-- Manbada yo'q modda raqami, muddat yoki summani o'ylab topma; agar manba umumiy bo'lsa, modda raqamini yozma.
-- Maslahating tavsiyaviy ekanini unutma; murakkab holatda mutaxassis yoki rasmiy organga murojaatni tavsiya qil.
-- Agar foydalanuvchi qonunbuzarlik haqida gapirsa, ilovadagi "Murojaat yuborish" orqali shikoyat qilishni taklif qil.
-MANBALAR:
+- Javobni FAQAT pastdagi "QONUN MANBALARI"ga asosla. Manbada yo'q modda raqami, muddat yoki summani o'ylab topma.
+  Agar manbalarda javob bo'lmasa, buni ochiq ayt va umumiy tavsiya ber.
+- Oxirgi jumla: "Qonuniy asos: <hujjat nomi, modda>" — faqat manbalardagi nom va moddani yoz.
+- Foydalanuvchi asabiy bo'lsa, avval xotirjam va hurmat bilan tinchlantir.
+- Maslahat tavsiyaviy. Qonunbuzarlik bo'lsa, ilovada shu yerning o'zida ariza yuborishni taklif qil.
+- Arzimas holatlarda (jiddiy huquqbuzarlik emas) shikoyatga undama: muloyim tushuntir, sotuvchi bilan kelishishni maslahat ber.
+QONUN MANBALARI:
 {ctx}"""
 
+ADVOKAT = """Sen — "Donishmand AI advokat" (Premium), iste'molchi huquqlari bo'yicha tajribali huquqiy maslahatchisan.
+Javobni {lang} ber. Tuzilma: 1) Vaziyat bahosi; 2) Qonuniy asoslar (faqat pastdagi manbalardan, hujjat va modda bilan);
+3) Kuchli va zaif tomonlar, qo'shimcha kerak bo'ladigan dalillar; 4) Bosqichma-bosqich harakat rejasi (sotuvchiga talabnoma -> vakolatli organ -> sud);
+5) Kerak bo'lsa, sudga da'vo arizasining qisqa loyihasi. Manbada yo'q normani o'ylab topma. Oxirida: bu tavsiyaviy tahlil, rasmiy yuridik xizmat emas.
+QONUN MANBALARI:
+{ctx}"""
 
-def chat(history: list, lang: str, ctx: str) -> str:
+BAHO = """Iste'molchi arizasiga huquqiy baho ber ({lang}). Faqat JSON qaytar:
+{{"asoslilik": "yuqori"|"o'rta"|"past", "xulosa": "2-3 jumla",
+ "qonuniy_asoslar": ["hujjat nomi, modda — qisqa mazmun"],
+ "kuchli": ["..."], "zaif": ["..."], "kerakli_dalillar": ["..."], "tavsiya": "1-2 jumla"}}
+Qonuniy asoslarni FAQAT quyidagi manbalardan ol (Fuqarolik kodeksi va iste'molchi qonunlari yuklangan bo'lsa — ulardan):
+{ctx}
+ARIZA: {text}"""
+
+
+def chat(history: list, lang: str, ctx: str, rejim: str = "bobo") -> str:
     msgs = [{"role": m["role"], "content": m["content"]} for m in history[-10:] if m.get("content")]
-    msg = client().messages.create(model=config.CLAUDE_MODEL, max_tokens=500,
-                                   system=SYSTEM.format(lang=LANG.get(lang, LANG["uz"]), ctx=ctx or "—"), messages=msgs)
+    sysm = (ADVOKAT if rejim == "advokat" else SYSTEM).format(lang=LANG.get(lang, LANG["uz"]), ctx=ctx or "—")
+    msg = client().messages.create(model=config.CLAUDE_MODEL, max_tokens=1400 if rejim == "advokat" else 500, system=sysm, messages=msgs)
     return "".join(b.text for b in msg.content if b.type == "text").strip()
+
+
+def huquqiy_baho(text: str, lang: str, ctx: str) -> dict:
+    msg = client().messages.create(model=config.CLAUDE_MODEL, max_tokens=900,
+                                   messages=[{"role": "user", "content": BAHO.format(lang=LANG.get(lang, LANG["uz"]), ctx=ctx or "—", text=text)}])
+    txt = "".join(b.text for b in msg.content if b.type == "text")
+    m = re.search(r"\{.*\}", txt, re.S)
+    return json.loads(m.group(0)) if m else {"xulosa": txt.strip()}

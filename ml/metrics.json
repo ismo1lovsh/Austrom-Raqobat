@@ -1,7 +1,7 @@
 {
  "n_train": 1440,
  "n_test": 360,
- "trained_at": "2026-12-02 13:16",
+ "trained_at": "2026-12-02 14:33",
  "method": "TF-IDF (so'z + belgi n-gram) + Logistic Regression",
  "tasks": {
   "organ": {
@@ -373,6 +373,33 @@
      "support": 103
     }
    }
+  },
+  "asos": {
+   "accuracy": 1.0,
+   "f1_macro": 1.0,
+   "labels": [
+    "arzimas",
+    "asosli",
+    "tegishli_emas"
+   ],
+   "confusion": [
+    [
+     84,
+     0,
+     0
+    ],
+    [
+     0,
+     140,
+     0
+    ],
+    [
+     0,
+     0,
+     60
+    ]
+   ],
+   "per_class": {}
   }
  }
 }

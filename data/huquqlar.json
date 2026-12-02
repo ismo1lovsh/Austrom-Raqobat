@@ -247,6 +247,42 @@
     "A body that lacks competence (e.g. the police) may not refuse a complaint: within five days it must forward it to the competent authority and notify the applicant in writing or electronically. Unjustified forwarding is prohibited."
    ],
    "kalit": "politsiya iiv qabul qilmadi bizning ishimiz emas rad etdi boshqa organ yubor besh kun vakolat murojaat qabul"
+  },
+  {
+   "id": "q6",
+   "manba": "\"Jismoniy va yuridik shaxslarning murojaatlari to'g'risida\"gi Qonun (O'RQ-445, 11.09.2017), 6-modda",
+   "url": "https://lex.uz/docs/-3336169",
+   "uz": [
+    "Murojaatga qo'yiladigan talablar",
+    "Jismoniy shaxs murojaatida familiyasi, ismi, otasining ismi va yashash joyi, murojaat qilinayotgan organning aniq nomi va murojaat mazmuni ko'rsatilishi kerak. Elektron pochta va telefon ixtiyoriy. Yozma murojaat imzolanadi."
+   ],
+   "ru": [
+    "Требования к обращению",
+    "В обращении физического лица указываются ФИО и место жительства, точное наименование органа и суть обращения. Электронная почта и телефон — по желанию. Письменное обращение подписывается."
+   ],
+   "en": [
+    "Requirements for a complaint",
+    "An individual's complaint must state their full name and residence, the exact name of the authority addressed and the substance of the complaint. Email and phone are optional. A written complaint is signed."
+   ],
+   "kalit": "ariza talab familiya ism manzil imzo mazmun"
+  },
+  {
+   "id": "q28",
+   "manba": "\"Jismoniy va yuridik shaxslarning murojaatlari to'g'risida\"gi Qonun (O'RQ-445, 11.09.2017), 28-modda",
+   "url": "https://lex.uz/docs/-3336169",
+   "uz": [
+    "Murojaatni ko'rib chiqish muddati",
+    "Ariza yoki shikoyat uni hal qilishi shart bo'lgan organga kelgan kundan e'tiboran 15 kun ichida, qo'shimcha o'rganish talab qilinsa — bir oygacha ko'rib chiqiladi. Alohida hollarda muddat yana bir oygacha uzaytirilib, murojaatchiga xabar beriladi."
+   ],
+   "ru": [
+    "Срок рассмотрения обращения",
+    "Заявление или жалоба рассматривается в течение 15 дней со дня поступления в орган, обязанный решить вопрос, при необходимости дополнительного изучения — до одного месяца. В исключительных случаях срок продлевается ещё до месяца с уведомлением заявителя."
+   ],
+   "en": [
+    "Review deadline",
+    "An application or complaint is reviewed within 15 days of receipt by the competent body, or up to one month if additional study is needed. In exceptional cases it may be extended by up to another month, with notice to the applicant."
+   ],
+   "kalit": "muddat necha kun javob kutish 15 kun bir oy ko'rib chiqish"
   }
  ]
 }

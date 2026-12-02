@@ -63,6 +63,15 @@ def main():
         # ishlab chiqarish uchun butun ma'lumotda qayta o'qitamiz
         models[task] = pipe().fit(X, y)
         print(f"{task:10s} acc={metrics['tasks'][task]['accuracy']:.3f}  macroF1={metrics['tasks'][task]['f1_macro']:.3f}")
+    # 4-model: mantiqiy tekshiruv (asosli / arzimas / tegishli_emas)
+    vr = list(csv.DictReader(open(ROOT / "data" / "validity_synth.csv", encoding="utf-8")))
+    VX, Vy = [r["matn"] for r in vr], np.array([r["asos"] for r in vr])
+    vtr, vte = train_test_split(np.arange(len(vr)), test_size=0.2, random_state=42, stratify=Vy)
+    m = pipe().fit([VX[i] for i in vtr], Vy[vtr]); pred = m.predict([VX[i] for i in vte]); labels = sorted(set(Vy))
+    metrics["tasks"]["asos"] = {"accuracy": round(float(accuracy_score(Vy[vte], pred)), 4), "f1_macro": round(float(f1_score(Vy[vte], pred, average="macro")), 4),
+                                "labels": labels, "confusion": confusion_matrix(Vy[vte], pred, labels=labels).tolist(), "per_class": {}}
+    models["asos"] = pipe().fit(VX, Vy)
+    print(f"{'asos':10s} acc={metrics['tasks']['asos']['accuracy']:.3f}  macroF1={metrics['tasks']['asos']['f1_macro']:.3f}")
     joblib.dump(models, ROOT / "ml" / "model.joblib", compress=3)
     json.dump(metrics, open(ROOT / "ml" / "metrics.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
