@@ -133,3 +133,8 @@ body.chatmode #app{padding-bottom:200px}
 .tile .tag{align-self:flex-start}
 body.chatmode #toast{bottom:190px}
 .ask input{outline:none}
+.hist{position:fixed;inset:0;background:rgba(20,25,22,.35);z-index:60;display:flex;justify-content:center}
+.hist .hp{width:100%;max-width:520px;height:100%;background:var(--iv);padding:18px 16px;overflow:auto;animation:sl .25s ease-out}
+@keyframes sl{from{transform:translateX(-30px);opacity:0}}
+.hi{display:flex;gap:10px;align-items:center;padding:12px;border-radius:16px;background:#fff;border:1px solid var(--line);margin-top:8px;cursor:pointer}
+.hi.on{border:2px solid var(--em)}.hi b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

@@ -15,6 +15,7 @@ const I = {
   stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>', vol: '<path d="M11 5L6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
   lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', scale: '<path d="M12 3v18M5 21h14M6 7h12M6 7l-3 7a3 3 0 0 0 6 0zM18 7l-3 7a3 3 0 0 0 6 0z"/>',
   kb: '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M18 13h.01M8 16h8M10 13h4"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M3 12a9 9 0 0 1 2.6-6.4M3 4v4h4"/>',
   copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>', hand: '<path d="M7 11V6a2 2 0 0 1 4 0v5M11 10V4a2 2 0 0 1 4 0v6M15 10V6a2 2 0 0 1 4 0v7a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-3.4L3 13a2 2 0 0 1 3.4-2L7 12"/>',
   star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
 };
@@ -173,9 +174,38 @@ function boboHTML(size = 200) {
 }
 
 // ---------------------------------------------------------------- bosh sahifa (bobo suhbati)
-let CHAT = JSON.parse(sessionStorage.getItem("chat") || "[]");
+// suhbatlar tarixi (qurilmada saqlanadi)
+let CHATS = JSON.parse(localStorage.getItem("chats") || "[]");
+let CHAT_ID = localStorage.getItem("chat_id") || null;
+let CHAT = (CHATS.find(c => c.id === CHAT_ID) || {}).messages || [];
 let MODE = "bobo";
-const saveChat = () => sessionStorage.setItem("chat", JSON.stringify(CHAT.slice(-20).map(x => { const y = { ...x }; delete y._st; return y; })));
+const saveChat = () => {
+  if (!CHAT.length) return;
+  const clean = CHAT.slice(-60).map(x => { const y = { ...x }; delete y._st; return y; });
+  if (!CHAT_ID) { CHAT_ID = "c" + Date.now(); localStorage.setItem("chat_id", CHAT_ID); }
+  let c = CHATS.find(x => x.id === CHAT_ID);
+  if (!c) { c = { id: CHAT_ID, created: Date.now() }; CHATS.unshift(c); }
+  c.messages = clean; c.updated = Date.now();
+  c.title = (clean.find(m => m.role === "user") || {}).content?.slice(0, 60) || "Suhbat";
+  CHATS.sort((a, b) => b.updated - a.updated); CHATS = CHATS.slice(0, 40);
+  try { localStorage.setItem("chats", JSON.stringify(CHATS)); } catch (e) { CHATS = CHATS.slice(0, 15); localStorage.setItem("chats", JSON.stringify(CHATS)); }
+};
+function newChat() { saveChat(); CHAT = []; CHAT_ID = null; localStorage.removeItem("chat_id"); stopSpeak(); }
+function openChat(id) { const c = CHATS.find(x => x.id === id); if (!c) return; CHAT = c.messages || []; CHAT_ID = id; localStorage.setItem("chat_id", id); }
+function historyPanel() {
+  const d = document.createElement("div"); d.className = "hist";
+  const draw = () => { d.innerHTML = `<div class="hp"><div class="row" style="justify-content:space-between"><b class="L" style="font-size:19px">${t("history")}</b><button class="ib" id="hx">✕</button></div>
+    <button class="btn" id="hn" style="margin-top:12px">${ic("plus", 18)} ${t("new_chat")}</button>
+    <div style="margin-top:10px">${CHATS.length ? CHATS.map(c => `<div class="hi ${c.id === CHAT_ID ? "on" : ""}" data-id="${c.id}"><div style="flex:1;min-width:0"><b>${esc(c.title)}</b><div class="sm mut">${new Date(c.updated).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} · ${(c.messages || []).length} ${t("msgs")}</div></div><button class="tag t-gr" data-del="${c.id}">✕</button></div>`).join("")
+      : `<p class="mut" style="text-align:center;margin-top:20px">${t("no_history")}</p>`}</div></div>`;
+    d.querySelector("#hx").onclick = () => d.remove();
+    d.querySelector("#hn").onclick = () => { newChat(); d.remove(); chatPage(); };
+    d.querySelectorAll(".hi").forEach(x => x.onclick = e => { if (e.target.dataset.del) return; openChat(x.dataset.id); d.remove(); chatPage(); });
+    d.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { CHATS = CHATS.filter(c => c.id !== b.dataset.del); localStorage.setItem("chats", JSON.stringify(CHATS)); if (b.dataset.del === CHAT_ID) { CHAT = []; CHAT_ID = null; localStorage.removeItem("chat_id"); } draw(); });
+  };
+  d.onclick = e => { if (e.target === d) d.remove(); };
+  draw(); document.body.appendChild(d);
+}
 let TEXTMODE = false, AUTO_MIC = false, MUTE = localStorage.getItem("mute") === "1";
 function tile(href, icon, title, sub, color, badge = "") {
   return `<a href="${href}" class="tile"><span class="ti" style="background:${color[0]};color:${color[1]}">${icon}</span><b>${title}</b><span class="sm mut">${sub}</span>${badge}</a>`;
@@ -204,7 +234,7 @@ function chatPage() {
   <div class="chathead"><a href="#home" class="ib">${ic("back", 20)}</a><div class="av sm bobo" style="width:38px;height:38px;margin:0;border-width:2px"><video class="idle" src="assets/bobo_idle.mp4" autoplay muted loop playsinline></video><video class="talk" src="assets/bobo_talk.mp4" autoplay muted loop playsinline></video></div>
     <div style="flex:1"><b class="L">Donishmand bobo</b><div class="sm mut" id="cst">${MODE === "advokat" ? t("advocate") : t("chat_sub")}</div></div>
     ${hasPlan("premium") ? `<button class="ib ${MODE === "advokat" ? "on" : ""}" id="adv" title="${t("advocate")}">${ic("scale", 19)}</button>` : ""}
-    <button class="ib" id="mute" title="🔊">${ic("vol", 19)}</button></div>
+    <button class="ib" id="hist" title="${t("history")}">${ic("clock", 19)}</button><button class="ib" id="mute" title="🔊">${ic("vol", 19)}</button></div>
   <div id="chatEmpty"></div>
   <div class="chat" id="chat"></div>
   <div class="composer" id="cmp">
@@ -221,7 +251,8 @@ function chatPage() {
   const setMute = () => { $("#mute").classList.toggle("off", MUTE); $("#mute").style.opacity = MUTE ? .45 : 1; };
   setMute();
   $("#mute").onclick = () => { MUTE = !MUTE; localStorage.setItem("mute", MUTE ? "1" : "0"); if (MUTE) stopSpeak(); setMute(); };
-  $("#clr2").onclick = () => { CHAT = []; saveChat(); stopSpeak(); chatPage(); };
+  $("#clr2").onclick = () => { newChat(); chatPage(); };
+  $("#hist").onclick = historyPanel;
   const setMode = m => { TEXTMODE = m; $("#cmp").classList.toggle("text", m); if (m) setTimeout(() => $("#q").focus(), 50); };
   setMode(TEXTMODE);
   $("#kb").onclick = () => setMode(true); $("#vm").onclick = () => setMode(false);

@@ -115,6 +115,8 @@ const T = {
   cam_mode_drug: ["💊 Dori cheki — narx", "💊 Чек аптеки — цена", "💊 Pharmacy receipt — price"], cam_mode_label: ["🧾 Yorliq / chek — murojaat", "🧾 Этикетка / чек — жалоба", "🧾 Label / receipt — complaint"],
   cam_hint: ["Chekni ramka ichiga joylang va tugmani bosing", "Поместите чек в рамку и нажмите кнопку", "Fit the receipt in the frame and press the button"],
   cam_none: ["Kamera ochilmadi — rasmni tanlang", "Камера недоступна — выберите фото", "Camera unavailable — choose a photo"], from_gallery: ["Galereyadan", "Из галереи", "From gallery"],
+  history: ["Suhbatlar tarixi", "История чатов", "Chat history"], new_chat: ["Yangi suhbat", "Новый чат", "New chat"],
+  msgs: ["xabar", "сообщ.", "messages"], no_history: ["Hali suhbat yo'q", "Пока нет чатов", "No chats yet"],
   biz_answer: ["Sotuvchi javobi", "Ответ продавца", "Seller's reply"], timeline: ["Holat", "Статус", "Status"],
   rights_t: ["Iste'molchi huquqlari", "Права потребителя", "Consumer rights"], duties_t: ["Iste'molchi majburiyatlari", "Обязанности потребителя", "Consumer duties"],
   search: ["Qidirish…", "Поиск…", "Search…"],
