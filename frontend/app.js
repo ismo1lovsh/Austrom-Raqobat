@@ -62,6 +62,19 @@ window.addEventListener("hashchange", route);
 
 // ---------------------------------------------------------------- ovoz
 let rec = null;
+// VoiceLab WAV qabul qiladi: brauzer yozgan webm/ogg ni 16 kHz mono WAV ga o'giramiz
+async function toWav(blob) {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const buf = await ctx.decodeAudioData(await blob.arrayBuffer()); ctx.close();
+  const sr = 16000, ch = buf.getChannelData(0), ratio = buf.sampleRate / sr, n = Math.floor(ch.length / ratio);
+  const pcm = new Int16Array(n);
+  for (let i = 0; i < n; i++) { const v = Math.max(-1, Math.min(1, ch[Math.floor(i * ratio)])); pcm[i] = v < 0 ? v * 0x8000 : v * 0x7fff; }
+  const out = new DataView(new ArrayBuffer(44 + n * 2)), w = (o, str) => [...str].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF"); out.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt "); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+  out.setUint32(24, sr, true); out.setUint32(28, sr * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); w(36, "data"); out.setUint32(40, n * 2, true);
+  pcm.forEach((v, i) => out.setInt16(44 + i * 2, v, true));
+  return new Blob([out], { type: "audio/wav" });
+}
 async function recordToggle(btn, onText) {
   if (rec) { rec.stop(); return; }
   let stream;
@@ -70,11 +83,12 @@ async function recordToggle(btn, onText) {
   mr.ondataavailable = e => chunks.push(e.data);
   mr.onstop = async () => {
     stream.getTracks().forEach(x => x.stop()); rec = null; btn.classList.remove("rec"); btn.innerHTML = ic("mic", 28);
-    const blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" });
-    const fd = new FormData(); fd.append("audio", blob, "ovoz.webm"); fd.append("lang", LANG === "uzc" ? "uz" : LANG);
     btn.innerHTML = '<span class="spin"></span>';
-    try { const r = await api("/api/stt", { method: "POST", body: fd }); onText(r.text || ""); }
-    catch (e) { toast(t("voice_off")); }
+    try {
+      const wav = await toWav(new Blob(chunks, { type: mr.mimeType || "audio/webm" }));
+      const fd = new FormData(); fd.append("audio", wav, "ovoz.wav"); fd.append("lang", LANG === "uzc" ? "uz" : LANG);
+      const r = await api("/api/stt", { method: "POST", body: fd }); onText(r.text || "");
+    } catch (e) { toast(/sozlanmagan/.test(e.message) ? t("voice_off") : e.message); }
     btn.innerHTML = ic("mic", 28);
   };
   mr.start(); rec = mr; btn.classList.add("rec"); btn.innerHTML = ic("stop", 26);

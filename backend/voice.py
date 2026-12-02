@@ -32,14 +32,15 @@ def _voice(lang):
 
 def stt(audio: bytes, filename: str, ctype: str, lang: str = "uz") -> str:
     lg = "ru" if lang == "ru" else "uz"
-    r = httpx.post(f"{VL}/stt", headers=_h({"Idempotency-Key": str(uuid.uuid4())}), data={"language": lg},
-                   files={"audio": (filename or "ovoz.webm", audio, ctype or "audio/webm")}, timeout=90)
+    r = httpx.post(f"{VL}/stt", headers=_h({"Idempotency-Key": str(uuid.uuid4())}), data={"language": lg, "include_speakers": "false"},
+                   files={"audio": (filename or "ovoz.wav", audio, ctype or "audio/wav")}, timeout=90)
     if r.status_code in (400, 422):
-        r = httpx.post(f"{VL}/stt", headers=_h({"Idempotency-Key": str(uuid.uuid4())}), data={"language": "auto"},
-                       files={"audio": (filename or "ovoz.webm", audio, ctype or "audio/webm")}, timeout=90)
-    r.raise_for_status()
+        r = httpx.post(f"{VL}/stt", headers=_h({"Idempotency-Key": str(uuid.uuid4())}), data={"language": "auto", "include_speakers": "false"},
+                       files={"audio": (filename or "ovoz.wav", audio, ctype or "audio/wav")}, timeout=90)
+    if r.status_code >= 400:
+        raise RuntimeError(f"VoiceLab STT {r.status_code}: {r.text[:200]}")
     job = r.json()
-    if job.get("transcript"):
+    if job.get("transcript") and job.get("status") in (None, "completed"):
         return job["transcript"].strip()
     t0 = time.time()
     while time.time() - t0 < 45:
