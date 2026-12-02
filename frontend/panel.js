@@ -13,7 +13,7 @@ function toast(m) { const e = $("#toast"); e.textContent = m; e.classList.add("o
 document.querySelectorAll("#side .tb").forEach(b => b.onclick = () => go(b.dataset.tab));
 function go(tab) {
   document.querySelectorAll("#side .tb").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
-  ({ home, list, map, alerts, model, laws })[tab]();
+  ({ home, list, map, alerts, model, laws, narxm })[tab === "narx" ? "narxm" : tab]();
 }
 
 async function home() {
@@ -146,6 +146,18 @@ async function model() {
      ${r.ehtimollar.organ.map(([o, p]) => `<div class="hbar"><span><span class="tag ${ORG[o][1]}">${ORG[o][0]}</span></span><div class="bar"><i style="width:${p * 100}%;background:${ORG[o][2]}"></i></div><b>${Math.round(p * 100)}%</b></div>`).join("")}
      <div class="sm mut">Asos: ${r.kalit_sozlar.map(k => `<span class="tag t-gr">${esc(k)}</span>`).join(" ")}</div></div>`;
   };
+}
+
+async function narxm() {
+  const d = await get("/api/panel/narx");
+  const som = v => Math.round(v).toLocaleString("ru-RU") + " so'm";
+  $("#main").innerHTML = `<div class="h1">Narx monitoringi</div><p class="mut">Iste'molchi cheklaridagi narx referent (cheklangan chakana) narx bilan solishtiriladi. Ro'yxat: ${d.dori_soni.toLocaleString("ru-RU")} ta dori qadog'i.</p>
+   <div class="row" style="margin-top:12px;flex-wrap:wrap">${d.kategoriyalar.map(k => `<span class="tag ${k.holat === "faol" ? "t-em" : "t-gr"}" style="padding:8px 12px">${esc(k.nom)} · ${k.holat === "faol" ? "faol" : "tez kunda"}</span>`).join("")}</div>
+   <div class="g2"><div class="card"><div class="h2">Dorixonalar — narx oshirish holatlari</div>
+     <table style="margin-top:10px"><tr><th>Dorixona</th><th>Holatlar</th><th>O'rtacha oshirish</th><th>Ortiqcha summa</th></tr>
+     ${d.dorixonalar.map(r => `<tr><td><b>${esc(r.business?.nom || "—")}</b><br><span class="sm mut">${esc(r.business?.tuman || "")} · namuna</span></td><td><b style="color:${r.n >= 5 ? "var(--cor)" : "inherit"}">${r.n}</b></td><td>+${r.foiz}%</td><td>${som(r.summa)}</td></tr>`).join("")}</table></div>
+    <div class="card"><div class="h2">Oxirgi aniqlanganlar</div>${d.oxirgilar.map(r => `<div class="kv"><span><b>${esc(r.nom)}</b><br><span class="sm mut">${esc(r.business?.nom || "")} · ${fmt(r.created)}</span></span>
+      <span style="text-align:right"><span class="sm mut">${som(r.referent)} →</span> <b style="color:var(--cor)">${som(r.tolangan)}</b><br><span class="tag t-red">+${r.foiz}%</span></span></div>`).join("")}</div></div>`;
 }
 
 async function laws() {

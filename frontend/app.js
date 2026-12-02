@@ -83,6 +83,7 @@ async function route() {
   if (h.startsWith("#c/")) return detail(+h.slice(3));
   if (h.startsWith("#rights")) return rights();
   if (h.startsWith("#profile")) return profile();
+  if (h.startsWith("#narx")) return narxPage();
   return home();
 }
 window.addEventListener("hashchange", route);
@@ -175,6 +176,8 @@ function home() {
   <div class="micbar"><button class="mic" id="mic">${ic("mic", 28)}</button>
     <form class="ask" id="ask"><input id="q" placeholder="${t("ask_ph")}" autocomplete="off"><button>${ic("send", 20)}</button></form></div>
   <div class="chips">${["q1", "q2", "q3", "q4"].map(k => `<button class="chip" data-q="${esc(t(k))}">${t(k)}</button>`).join("")}</div>
+  <a href="#narx" class="card row" style="margin-top:12px;text-decoration:none;color:inherit;border:2px solid var(--sf)"><span class="ic" style="width:46px;height:46px;border-radius:14px;background:var(--sfl);color:#9A5B07;display:grid;place-items:center">${ic("scale", 24)}</span>
+    <span style="flex:1"><b>${t("price_t")}</b><br><span class="sm mut">${t("price_sub")}</span></span><span class="tag t-em">💊 ${t("active")}</span></a>
   <div class="chat" id="chat"></div>
   <a href="#new" class="btn ghost" style="margin-top:16px;text-decoration:none">${ic("plus", 20)} ${t("file_complaint")}</a>`;
   drawChat();
@@ -474,6 +477,86 @@ async function rights() {
       document.querySelectorAll("details.right").forEach(d => d.open = d.dataset.id === x.id); document.querySelector(`details[data-id="${x.id}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
       speak(sayOne(x), next); };
     next();
+  };
+}
+
+// ---------------------------------------------------------------- narx tafovuti (dori-darmon)
+let NX = { items: [], biz: null, near: [], res: null, dalil: null };
+const som = v => Math.round(v).toLocaleString("ru-RU") + " so'm";
+async function narxPage() {
+  const C = await api("/api/narx/kategoriyalar");
+  const icons = { dori: "💊", maishiy: "📺", oziq: "🥛", qurilish: "🧱", kiyim: "👕", yoqilgi: "⛽" };
+  $("#view").innerHTML = `<div class="h2">${t("price_t")}</div><p class="mut sm" style="margin-top:4px">${t("price_sub")}</p>
+    <div class="grid2" style="margin-top:12px;grid-template-columns:1fr 1fr 1fr">${C.kategoriyalar.map(k => `<div class="card" style="padding:12px;text-align:center;${k.holat === "faol" ? "border:2px solid var(--em)" : "opacity:.55;filter:grayscale(.6)"}">
+      <div style="font-size:26px">${icons[k.id] || "•"}</div><div style="font-weight:700;font-size:13.5px;margin-top:4px">${esc(tx(k.nom))}</div>
+      <span class="tag ${k.holat === "faol" ? "t-em" : "t-gr"}" style="margin-top:6px;font-size:11px">${k.holat === "faol" ? t("active") : t("soon")}</span></div>`).join("")}</div>
+    <div class="stl" style="margin-top:18px">💊 ${t("pharmacy")}</div>
+    <select id="nxb" style="margin-top:8px"><option value="">…</option></select>
+    <label class="up" style="margin-top:10px"><span class="ic" style="background:var(--sfl);color:#9A5B07">${ic("doc")}</span><span id="nxf">${t("upload_receipt")}</span><input type="file" accept="image/*,application/pdf" id="nxu"></label>
+    <div class="stl" style="margin-top:16px">${t("manual_t")}</div>
+    <div style="position:relative"><input type="text" id="nxq" placeholder="${t("drug_ph")}" autocomplete="off" style="margin-top:8px"><div id="nxs"></div></div>
+    <div id="nxi"></div>
+    <button class="btn" id="nxc" style="margin-top:12px">${ic("check", 18)} ${t("check_btn")}</button>
+    <div id="nxr"></div>
+    <p class="sm mut" style="margin-top:12px">${t("src_ref")} (${C.dori_soni.toLocaleString("ru-RU")}). ${t("advisory")}.</p>`;
+  geo(async (la, lo) => { NX.near = await api(`/api/businesses/near?lat=${la}&lng=${lo}&soha=dorixona`); NX.near.sort((a, b) => (b.soha === "dorixona") - (a.soha === "dorixona"));
+    if (!NX.biz) NX.biz = NX.near.find(b => b.soha === "dorixona")?.id; $("#nxb").innerHTML = NX.near.map(b => `<option value="${b.id}" ${b.id === NX.biz ? "selected" : ""}>${esc(b.nom)} · ${b.masofa} ${t("m")}</option>`).join(""); });
+  $("#nxb").onchange = e => NX.biz = +e.target.value;
+  drawItems();
+  let tm = null;
+  $("#nxq").oninput = e => { clearTimeout(tm); const q = e.target.value; tm = setTimeout(async () => {
+    if (q.length < 2) { $("#nxs").innerHTML = ""; return; }
+    const r = await api("/api/narx/dori?q=" + encodeURIComponent(q));
+    $("#nxs").innerHTML = `<div class="card" style="padding:6px;margin-top:4px;max-height:260px;overflow:auto">${r.map(d => `<button class="store" data-id="${d.id}" style="margin-top:4px;padding:8px"><span style="flex:1"><b>${esc(d.marka)}</b><br><span class="sm mut">${esc(d.qadoq.slice(0, 80))}</span></span><b class="sm">${som(d.chakana)}</b></button>`).join("") || `<p class="mut sm">${t("not_found")}</p>`}</div>`;
+    $("#nxs").querySelectorAll("[data-id]").forEach(b => b.onclick = () => { const d = r.find(x => x.id === +b.dataset.id); NX.items.push({ ref_id: d.id, nom: d.marka, qadoq: d.qadoq, referent: d.chakana, narx: "", soni: 1 }); $("#nxs").innerHTML = ""; $("#nxq").value = ""; drawItems(); });
+  }, 250); };
+  $("#nxu").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return; $("#nxf").innerHTML = `<span class="spin dk"></span> ${t("reading")}`;
+    const fd = new FormData(); fd.append("file", f); fd.append("business_id", NX.biz || 0);
+    try {
+      const up = new FormData(); up.append("file", f); const o = await api("/api/ocr", { method: "POST", body: up }); NX.dalil = o.dalil;
+      NX.res = await api("/api/narx/chek", { method: "POST", body: fd }); $("#nxf").textContent = "✓ " + f.name; drawRes();
+    } catch (err) { toast(err.message); $("#nxf").textContent = t("upload_receipt"); }
+  };
+  $("#nxc").onclick = async () => {
+    if (!NX.items.length) return toast(t("drug_ph"));
+    NX.res = await api("/api/narx/tekshir", { json: { items: NX.items.map(i => ({ ref_id: i.ref_id, nom: i.nom, narx: +i.narx || 0, soni: +i.soni || 1 })), business_id: NX.biz } });
+    drawRes();
+  };
+}
+function drawItems() {
+  $("#nxi").innerHTML = NX.items.map((i, k) => `<div class="card" style="margin-top:8px;padding:12px"><div class="row" style="justify-content:space-between"><b>${esc(i.nom)}</b><button class="tag t-gr" data-del="${k}">✕</button></div>
+    <div class="sm mut">${esc((i.qadoq || "").slice(0, 90))}</div><div class="sm" style="margin-top:4px">${t("ref_price")}: <b>${som(i.referent)}</b></div>
+    <div class="grid2" style="margin-top:8px;grid-template-columns:2fr 1fr"><input type="number" inputmode="numeric" placeholder="${t("paid")}" value="${i.narx}" data-k="${k}" class="nxp"><input type="number" value="${i.soni}" min="1" data-k="${k}" class="nxn"></div></div>`).join("");
+  document.querySelectorAll(".nxp").forEach(e => e.oninput = () => NX.items[+e.dataset.k].narx = e.value);
+  document.querySelectorAll(".nxn").forEach(e => e.oninput = () => NX.items[+e.dataset.k].soni = e.value);
+  document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { NX.items.splice(+b.dataset.del, 1); drawItems(); });
+}
+function drawRes() {
+  const r = NX.res; if (!r) return;
+  const card = x => x.holat === "oshirilgan" || x.holat === "me'yorda" ? `<div class="card" style="margin-top:8px;padding:12px;border:2px solid ${x.holat === "oshirilgan" ? "var(--cor)" : "var(--em)"}">
+      <div class="row" style="justify-content:space-between"><b>${esc(x.ref.marka)}</b><span class="tag ${x.holat === "oshirilgan" ? "t-red" : "t-em"}">${x.holat === "oshirilgan" ? `${t("over")} +${x.foiz}%` : t("normal")}</span></div>
+      <div class="sm mut">${esc(x.ref.qadoq.slice(0, 90))}</div>
+      <div class="kv"><span>${t("ref_price")}</span><b>${som(x.referent)}</b></div><div class="kv"><span>${t("paid")}</span><b style="color:${x.holat === "oshirilgan" ? "var(--cor)" : "inherit"}">${som(x.tolangan)}</b></div>
+      ${x.holat === "oshirilgan" ? `<div class="kv"><span>${t("extra_paid")} × ${x.soni}</span><b style="color:var(--cor)">+${som(x.jami_farq)}</b></div>` : ""}</div>`
+    : `<div class="card" style="margin-top:8px;padding:12px;border:2px dashed var(--sf)"><b>${esc(x.nom || "")}</b> · ${som(x.tolangan || 0)}<div class="sm mut">${x.holat === "tanlang" ? t("choose_drug") : t("not_found")}</div>
+      ${(x.nomzodlar || []).map(d => `<button class="store pick" data-id="${d.id}" data-nom="${esc(x.nom || "")}" data-narx="${x.tolangan}" data-soni="${x.soni || 1}" style="padding:8px"><span style="flex:1"><b>${esc(d.marka)}</b><br><span class="sm mut">${esc(d.qadoq.slice(0, 70))}</span></span><b class="sm">${som(d.chakana)}</b></button>`).join("")}</div>`;
+  $("#nxr").innerHTML = (r.oshirilgan ? `<div class="card" style="margin-top:14px;background:#FBE0DA;border:2px solid var(--cor)"><b style="color:#B4321C">⚠ ${t("diff_found")}: ${r.oshirilgan}</b><div class="sm">${t("extra_paid")}: <b>${som(r.jami_ortiqcha)}</b>${r.business ? ` · ${esc(r.business.nom)}` : ""}</div></div>`
+      : (r.natijalar.some(x => x.holat === "me'yorda") ? `<div class="card" style="margin-top:14px;background:var(--eml);border:2px solid var(--em)"><b style="color:var(--em)">✓ ${t("all_ok")}</b></div>` : "")) +
+    r.natijalar.map(card).join("") +
+    (r.murojaat_taklifi ? `<button class="btn" id="nxs2" style="margin-top:12px">${ic("send", 18)} ${ME ? t("claim_send") : t("login_send")} → ${orgShort("RAQOBAT")}</button>` : "");
+  document.querySelectorAll(".pick").forEach(b => b.onclick = async () => {
+    NX.res = await api("/api/narx/tekshir", { json: { items: [{ ref_id: +b.dataset.id, nom: b.dataset.nom, narx: +b.dataset.narx, soni: +b.dataset.soni }], business_id: NX.biz } });
+    drawRes();
+  });
+  if (r.oshirilgan) speak(`${t("diff_found")}. ${t("extra_paid")}: ${Math.round(r.jami_ortiqcha)} so'm.`);
+  if ($("#nxs2")) $("#nxs2").onclick = async () => {
+    const b = $("#nxs2"); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+    try {
+      if (!ME) await login();
+      const c = await api("/api/complaints", { json: { text: r.murojaat_taklifi.matn, business_id: NX.biz, dalillar: NX.dalil ? [NX.dalil] : [], lang: LANG } });
+      NX = { items: [], biz: NX.biz, near: NX.near, res: null, dalil: null }; location.hash = "#c/" + c.id;
+    } catch (e) { toast(e.message); b.disabled = false; b.textContent = t("claim_send"); }
   };
 }
 

@@ -27,7 +27,7 @@ button{cursor:pointer;border:0;background:none}
 .btn svg{width:20px;height:20px}
 .row{display:flex;gap:10px;align-items:center}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-textarea,input[type=text],input[type=date],select{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff;outline:none}
+textarea,input[type=text],input[type=date],input[type=number],select{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff;outline:none}
 textarea:focus,input:focus{border-color:var(--em)}
 /* home */
 .hero{text-align:center;padding:8px 0 4px}

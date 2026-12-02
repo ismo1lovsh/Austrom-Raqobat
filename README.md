@@ -56,7 +56,12 @@ Bugun iste'molchi qo'mitaga o'zi keladi. Murojaat rasmiylashtiriladi, hududga yu
    - OneID orqali kirgan foydalanuvchidan arizada F.I.Sh. so'ralmaydi. Kalitlar bo'lmasa, demo rejimda sintetik profil ishlatiladi.
    - Tariflar: Standart (bepul, 30 kredit), Pro (huquqiy baho), Premium (AI advokat). Kredit sarfi: javob 1, huquqiy baho 5, advokat 10.
    - Murojaat yuborish har doim bepul. Narxlar taxminiy.
-16. **Inson nazorati**:
+16. **Narx tafovuti (dori-darmon)**: referent narxlar ro'yxati — 12 732 ta qadoq, `data/referent_narxlar.csv`.
+   - Iste'molchi dorixona chekini yuklaydi (AI qatorlarni o'qiydi) yoki dorini qidirib, to'lagan narxini kiritadi.
+   - Tizim narxni referent chakana narx bilan solishtiradi, oshirilgan bo'lsa ogohlantiradi va bir bosishda Raqobat qo'mitasiga ariza yuboradi.
+   - Panelda «Narx monitoringi» bo'limi bor.
+   - Maishiy texnika, oziq-ovqat va boshqa kategoriyalar «tez kunda» holatida.
+17. **Inson nazorati**:
    - AI faqat tavsiya beradi.
    - Ishonch 60% dan past bo'lsa, «inson tekshiruvi» belgisi qo'yiladi.
    - Yakuniy qarorni inspektor tasdiqlaydi.

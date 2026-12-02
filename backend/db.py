@@ -54,8 +54,12 @@ def init():
                          ("organ_nomi", "TEXT"), ("boshqarma", "TEXT")):
             if col not in cols:
                 c.execute(f"ALTER TABLE complaints ADD COLUMN {col} {typ}")
+        import narx
+        c.execute(narx.SCHEMA)
         if c.execute("SELECT COUNT(*) FROM complaints").fetchone()[0] == 0:
             seed(c)
+        if c.execute("SELECT COUNT(*) FROM narx_tekshiruv").fetchone()[0] == 0:
+            narx.seed(c, BIZ, random.Random(11))
 
 
 def row2dict(r):

@@ -398,6 +398,66 @@ def rate(cid: int, body: dict, req: Request):
     return public(db.get(cid))
 
 
+# ================================================================ Narx tafovuti (dori-darmon)
+import narx  # noqa: E402
+
+
+@app.get("/api/narx/kategoriyalar")
+def narx_cats():
+    return {"kategoriyalar": narx.KATEGORIYALAR, "dori_soni": len(narx.DORI)}
+
+
+@app.get("/api/narx/dori")
+def narx_search(q: str):
+    return narx.search(q, 8)
+
+
+def _narx_result(items, business_id, req, ocr_info=None):
+    res = [narx.check_item(it) for it in items]
+    osh = [r for r in res if r["holat"] == "oshirilgan"]
+    b = db.BIZ_BY_ID.get(business_id) if business_id else None
+    with db.con() as c:
+        narx.save(c, res, business_id, dev(req), uid(req))
+    jami = round(sum(r["jami_farq"] for r in osh), 2)
+    taklif = None
+    if osh:
+        sm = lambda v: f"{v:,.0f}".replace(",", " ")
+        qatorlar = "; ".join(f"{r['ref']['marka']} ({r['ref']['qadoq'][:60]}) — {sm(r['tolangan'])} so'm, referent narx {sm(r['referent'])} so'm (+{r['foiz']}%)" for r in osh)
+        taklif = {"matn": f"{b['nom'] + ' dorixonasida' if b else 'Dorixonada'} dori vositalari referent narxdan qimmat sotildi: {qatorlar}. "
+                          f"Jami ortiqcha to'lov: {sm(jami)} so'm. Kassadagi narx belgilangan referent chakana narxdan yuqori.",
+                  "yo_nalish": [{"organ": "RAQOBAT", "nomi": ai.TAX["organlar"]["RAQOBAT"], "qisqa": ai.ORGAN_QISQA["RAQOBAT"], "sabab": "Narx farqi"}],
+                  "tur": "narx_farqi", "tur_nomi": "Narx farqi", "jiddiylik": "yuqori" if any(r["foiz"] > 20 for r in osh) else "o'rta"}
+    return {"natijalar": res, "oshirilgan": len(osh), "jami_ortiqcha": jami, "chek": ocr_info, "business": b, "murojaat_taklifi": taklif}
+
+
+@app.post("/api/narx/tekshir")
+def narx_check(body: dict, req: Request):
+    return _narx_result(body.get("items") or [], body.get("business_id"), req)
+
+
+@app.post("/api/narx/chek")
+async def narx_receipt(req: Request, file: UploadFile = File(...), business_id: int = Form(0)):
+    data = await file.read()
+    try:
+        info = narx.ocr_chek(data, file.content_type or "image/jpeg")
+    except Exception as e:
+        raise HTTPException(502, f"Chekni o'qib bo'lmadi: {str(e)[:200]}")
+    if info is None:
+        raise HTTPException(503, "Chekni avtomatik o'qish uchun AI kaliti kerak — dorini qo'lda kiriting")
+    return _narx_result(info.get("qatorlar") or [], business_id or None, req, info)
+
+
+@app.get("/api/panel/narx")
+def panel_narx():
+    with db.con() as c:
+        rows = c.execute("""SELECT business_id, COUNT(*) n, ROUND(AVG(foiz),1) foiz, ROUND(SUM(farq*soni)) summa, MAX(created) oxirgi
+                            FROM narx_tekshiruv GROUP BY business_id ORDER BY n DESC""").fetchall()
+        last = c.execute("SELECT * FROM narx_tekshiruv ORDER BY created DESC LIMIT 40").fetchall()
+    out = [dict(dict(r), business=db.BIZ_BY_ID.get(r["business_id"])) for r in rows]
+    return {"dorixonalar": out, "oxirgilar": [dict(dict(r), business=db.BIZ_BY_ID.get(r["business_id"])) for r in last],
+            "kategoriyalar": narx.KATEGORIYALAR, "dori_soni": len(narx.DORI)}
+
+
 # ================================================================ MChJ kabineti
 @app.get("/api/biz/{bid}/inbox")
 def biz_inbox(bid: int):
