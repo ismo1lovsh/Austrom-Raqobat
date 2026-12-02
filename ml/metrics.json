@@ -1,7 +1,7 @@
 {
  "n_train": 1440,
  "n_test": 360,
- "trained_at": "2026-12-02 14:33",
+ "trained_at": "2026-12-02 15:34",
  "method": "TF-IDF (so'z + belgi n-gram) + Logistic Regression",
  "tasks": {
   "organ": {
@@ -390,7 +390,7 @@
     ],
     [
      0,
-     140,
+     230,
      0
     ],
     [

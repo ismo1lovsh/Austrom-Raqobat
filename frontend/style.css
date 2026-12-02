@@ -77,7 +77,7 @@ textarea:focus,input:focus{border-color:var(--em)}
 .tl .x{padding-bottom:14px}.tl .x b{display:block}.tl .x small{color:var(--mut)}
 .right{margin-top:10px}.right summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:center;font-weight:700}
 .right summary::-webkit-details-marker{display:none}.right p{margin-top:8px;color:#3F4A44}
-#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%) translateY(30px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;opacity:0;transition:.3s;z-index:99;max-width:90%;text-align:center}
+#toast{pointer-events:none;position:fixed;left:50%;bottom:100px;transform:translateX(-50%) translateY(30px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;opacity:0;transition:.3s;z-index:99;max-width:90%;text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%)}
 .spin{width:22px;height:22px;border:3px solid #fff;border-top-color:transparent;border-radius:50%;animation:sp 1s linear infinite;display:inline-block}
 .spin.dk{border-color:var(--em);border-top-color:transparent}
@@ -97,10 +97,26 @@ body.chatmode #app{padding-bottom:170px}
 .chathead{position:sticky;top:65px;z-index:15;display:flex;align-items:center;gap:10px;background:rgba(251,247,239,.95);backdrop-filter:blur(8px);padding:8px 0 10px;border-bottom:1px solid var(--line);margin:-16px -16px 10px;padding-left:16px;padding-right:16px}
 .ib{width:40px;height:40px;border-radius:13px;background:#F3EDE1;display:grid;place-items:center;color:var(--ink);flex:none;cursor:pointer}
 .ib.on{background:var(--vio);color:#fff}.ib.big{width:54px;height:54px;border-radius:18px}
-.chatbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(78px + env(safe-area-inset-bottom));width:100%;max-width:520px;padding:10px 12px;background:linear-gradient(transparent,var(--iv) 30%);z-index:19}
-.chatbar .ask{gap:6px;align-items:center}
-.chatbar .ask .ib{width:44px;height:44px}
-.chatbar .ask .ib.rec{background:var(--cor)!important;color:#fff!important;animation:pulse 1.2s infinite}
+body.chatmode #nav{display:none}
+body.chatmode #app{padding-bottom:200px}
+.composer{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:520px;z-index:19;padding:22px 18px calc(16px + env(safe-area-inset-bottom));
+  background:linear-gradient(rgba(251,247,239,0),var(--iv) 26%);}
+.composer .vmode{display:flex;align-items:center;justify-content:space-between}
+.composer .ib{width:48px;height:48px;border-radius:16px;background:#fff;border:1px solid var(--line);box-shadow:0 6px 16px rgba(60,40,10,.08)}
+.micwrap{position:relative;width:92px;height:92px;display:grid;place-items:center}
+.bigmic{position:relative;z-index:2;width:84px;height:84px;border-radius:50%;color:#fff;display:grid;place-items:center;
+  background:radial-gradient(circle at 30% 25%,#18946B,var(--em) 55%,var(--emd));border:5px solid #fff;box-shadow:0 14px 30px rgba(11,110,79,.38),0 0 0 3px var(--sf)}
+.bigmic:active{transform:scale(.95)}
+.ripple{position:absolute;inset:4px;border-radius:50%;border:3px solid var(--cor);opacity:0}
+.composer.rec .bigmic{background:radial-gradient(circle at 30% 25%,#EE7A63,var(--cor) 60%,#A9381F);box-shadow:0 14px 30px rgba(217,87,63,.45),0 0 0 3px #fff}
+.composer.rec .ripple{animation:rip 1.6s ease-out infinite}.composer.rec .ripple.r2{animation-delay:.8s}
+@keyframes rip{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.7);opacity:0}}
+.vlabel{text-align:center;font:600 13px 'DM Sans',Inter,sans-serif;color:var(--mut);margin-top:6px}
+.composer.rec .vlabel{color:var(--cor)}
+.composer .tmode{display:none}
+.composer.text .vmode,.composer.text .vlabel{display:none}
+.composer.text .tmode{display:flex;align-items:center;gap:6px}
+.composer .tmode .ib{width:44px;height:44px;border:0;box-shadow:none}
 /* kamera */
 .seg{display:flex;background:#F3EDE1;border-radius:14px;padding:4px;gap:4px}.seg button{flex:1;padding:10px 6px;border-radius:11px;font:700 13px 'DM Sans',Inter,sans-serif;color:var(--mut)}.seg button.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .cam{position:relative;margin-top:12px;border-radius:22px;overflow:hidden;background:#141A17;aspect-ratio:3/4}
@@ -115,3 +131,5 @@ body.chatmode #app{padding-bottom:170px}
 .shutter{width:78px;height:78px;border-radius:50%;background:#fff;border:6px solid var(--em);box-shadow:0 8px 20px rgba(0,0,0,.15)}
 .shutter:active{transform:scale(.94)}
 .tile .tag{align-self:flex-start}
+body.chatmode #toast{bottom:190px}
+.ask input{outline:none}

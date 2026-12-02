@@ -14,6 +14,7 @@ const I = {
   check: '<path d="M20 6L9 17l-5-5"/>', back: '<path d="M15 18l-6-6 6-6"/>', dl: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>', alert: '<path d="M12 3L2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>', vol: '<path d="M11 5L6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
   lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', scale: '<path d="M12 3v18M5 21h14M6 7h12M6 7l-3 7a3 3 0 0 0 6 0zM18 7l-3 7a3 3 0 0 0 6 0z"/>',
+  kb: '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M18 13h.01M8 16h8M10 13h4"/>',
   copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>', hand: '<path d="M7 11V6a2 2 0 0 1 4 0v5M11 10V4a2 2 0 0 1 4 0v6M15 10V6a2 2 0 0 1 4 0v7a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-3.4L3 13a2 2 0 0 1 3.4-2L7 12"/>',
   star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
 };
@@ -175,7 +176,7 @@ function boboHTML(size = 200) {
 let CHAT = JSON.parse(sessionStorage.getItem("chat") || "[]");
 let MODE = "bobo";
 const saveChat = () => sessionStorage.setItem("chat", JSON.stringify(CHAT.slice(-20).map(x => { const y = { ...x }; delete y._st; return y; })));
-let AUTO_MIC = false, MUTE = localStorage.getItem("mute") === "1";
+let TEXTMODE = false, AUTO_MIC = false, MUTE = localStorage.getItem("mute") === "1";
 function tile(href, icon, title, sub, color, badge = "") {
   return `<a href="${href}" class="tile"><span class="ti" style="background:${color[0]};color:${color[1]}">${icon}</span><b>${title}</b><span class="sm mut">${sub}</span>${badge}</a>`;
 }
@@ -203,10 +204,16 @@ function chatPage() {
   <div class="chathead"><a href="#home" class="ib">${ic("back", 20)}</a><div class="av sm bobo" style="width:38px;height:38px;margin:0;border-width:2px"><video class="idle" src="assets/bobo_idle.mp4" autoplay muted loop playsinline></video><video class="talk" src="assets/bobo_talk.mp4" autoplay muted loop playsinline></video></div>
     <div style="flex:1"><b class="L">Donishmand bobo</b><div class="sm mut" id="cst">${MODE === "advokat" ? t("advocate") : t("chat_sub")}</div></div>
     ${hasPlan("premium") ? `<button class="ib ${MODE === "advokat" ? "on" : ""}" id="adv" title="${t("advocate")}">${ic("scale", 19)}</button>` : ""}
-    <button class="ib" id="mute" title="🔊">${ic("vol", 19)}</button><button class="ib" id="clr" title="+">${ic("plus", 19)}</button></div>
+    <button class="ib" id="mute" title="🔊">${ic("vol", 19)}</button></div>
   <div id="chatEmpty"></div>
   <div class="chat" id="chat"></div>
-  <div class="chatbar"><form class="ask" id="ask"><input id="q" placeholder="${t("ask_ph")}" autocomplete="off"><button type="button" class="ib" id="mic" style="background:var(--eml);color:var(--em)">${ic("mic", 20)}</button><button>${ic("send", 20)}</button></form></div>`;
+  <div class="composer" id="cmp">
+    <div class="vmode"><button type="button" class="ib" id="kb" title="Aa">${ic("kb", 20)}</button>
+      <div class="micwrap"><span class="ripple"></span><span class="ripple r2"></span><button type="button" class="bigmic" id="mic">${ic("mic", 32, 2.2)}</button></div>
+      <button type="button" class="ib" id="clr2" title="+">${ic("plus", 20)}</button></div>
+    <div class="vlabel" id="vl">${t("mic_hint")}</div>
+    <form class="tmode ask" id="ask"><button type="button" class="ib" id="vm" style="background:var(--eml);color:var(--em)">${ic("mic", 20)}</button><input id="q" placeholder="${t("ask_ph")}" autocomplete="off"><button>${ic("send", 20)}</button></form>
+  </div>`;
   const empty = () => { $("#chatEmpty").innerHTML = CHAT.length ? "" : `<div class="hero">${boboHTML(170)}<div class="h2">${t("hello")}</div><p class="mut sm" style="margin-top:6px">${t("hello_sub")}</p>
       <div class="chips" style="justify-content:center;flex-wrap:wrap">${["q1", "q2", "q3", "q4"].map(k => `<button class="chip" data-q="${esc(t(k))}">${t(k)}</button>`).join("")}</div></div>`;
     $("#chatEmpty").querySelectorAll("[data-q]").forEach(b => b.onclick = () => ask(b.dataset.q)); };
@@ -214,11 +221,16 @@ function chatPage() {
   const setMute = () => { $("#mute").classList.toggle("off", MUTE); $("#mute").style.opacity = MUTE ? .45 : 1; };
   setMute();
   $("#mute").onclick = () => { MUTE = !MUTE; localStorage.setItem("mute", MUTE ? "1" : "0"); if (MUTE) stopSpeak(); setMute(); };
-  $("#clr").onclick = () => { CHAT = []; saveChat(); stopSpeak(); chatPage(); };
+  $("#clr2").onclick = () => { CHAT = []; saveChat(); stopSpeak(); chatPage(); };
+  const setMode = m => { TEXTMODE = m; $("#cmp").classList.toggle("text", m); if (m) setTimeout(() => $("#q").focus(), 50); };
+  setMode(TEXTMODE);
+  $("#kb").onclick = () => setMode(true); $("#vm").onclick = () => setMode(false);
   if ($("#adv")) $("#adv").onclick = () => { MODE = MODE === "advokat" ? "bobo" : "advokat"; chatPage(); };
   $("#ask").onsubmit = e => { e.preventDefault(); const v = $("#q").value.trim(); if (v) { $("#q").value = ""; $("#chatEmpty").innerHTML = ""; ask(v); } };
   const micBtn = $("#mic");
-  micBtn.onclick = () => recordToggle(micBtn, (txt, ovoz) => { if (txt) { $("#chatEmpty").innerHTML = ""; ask(txt, ovoz); } }, true);
+  const st = new MutationObserver(() => { const r = micBtn.classList.contains("rec"); $("#cmp").classList.toggle("rec", r); $("#vl").textContent = r ? t("listening") : t("mic_hint"); });
+  st.observe(micBtn, { attributes: true, attributeFilter: ["class"] });
+  micBtn.onclick = () => recordToggle(micBtn, (txt, ovoz) => { if (txt) { $("#chatEmpty").innerHTML = ""; ask(txt, ovoz); } });
   if (AUTO_MIC) { AUTO_MIC = false; setTimeout(() => micBtn.click(), 200); }
 }
 function drawChat(typing) {
@@ -235,13 +247,13 @@ function drawChat(typing) {
   window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
 }
 async function ask(q, ovoz) {
-  CHAT.push({ role: "user", content: q }); drawChat(true);
+  CHAT.push({ role: "user", content: q }); drawChat(true); if ($("#vl")) $("#vl").textContent = t("thinking");
   try {
     const r = await api("/api/chat", { json: { messages: CHAT.map(m => ({ role: m.role, content: m.content, tinch: m.tinch })), lang: LANG, ovoz, rejim: MODE } });
     CHAT.push({ role: "assistant", content: r.javob, manbalar: r.manbalar, taklif: r.murojaat_taklifi, kelishuv: r.kelishuv, tinch: r.tinch });
     speak(r.javob);
   } catch (e) { CHAT.push({ role: "assistant", content: "⚠ " + e.message }); if (e.status === 402) setTimeout(() => location.hash = "#profile", 1500); }
-  saveChat(); drawChat();
+  saveChat(); drawChat(); if ($("#vl")) $("#vl").textContent = t("mic_hint");
 }
 // chat ichidagi ariza kartasi
 function claimCard(m, i) {

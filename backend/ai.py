@@ -110,6 +110,9 @@ def classify(text: str, ocr: dict | None = None) -> dict:
     if ocr.get("muddati_otgan") and jiddiylik == "past":
         jiddiylik = "o'rta"
     mt = mantiqiy(text)
+    # qoida yoki ishonchli tasnif iste'molchi huquqi buzilishini ko'rsatsa — "tegishli emas" deb rad etmaymiz
+    if mt["asos"] == "tegishli_emas" and (any(rx.search(nt) for rx in QOIDA.values()) or organ[0][1] >= 0.8) and mt["ishonch"] < 0.9:
+        mt.update(asos="asosli", izoh=None)
     if ocr.get("muddati_otgan"):  # hujjat bilan tasdiqlangan dalil — asosli
         mt.update(asos="asosli", izoh=None)
     return {

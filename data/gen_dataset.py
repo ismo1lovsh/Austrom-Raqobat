@@ -154,6 +154,11 @@ TEGISHLI_EMAS = [
 
 def asos_rows(base_rows):
     out = [{"matn": r["matn"], "asos": "asosli"} for r in rnd.sample(base_rows, 700)]
+    # qisqa va savol shaklidagi asosli murojaatlar (chatda ko'p uchraydi)
+    for _ in range(450):
+        tur = rnd.choice(list(TURLAR))
+        t = fill(rnd.choice(TURLAR[tur][2])).split(",")[0] + rnd.choice(["", ".", ", nima qilay?", ". Nima qilishim kerak?", ", qayerga murojaat qilay?", ". Yordam bering.", "?"])
+        out.append({"matn": noise(t.strip()[0].upper() + t.strip()[1:]), "asos": "asosli"})
     for _ in range(420):
         t = rnd.choice(KIRISH) + rnd.choice(ARZIMAS) + "." + rnd.choice(["", "", " Shikoyat qilmoqchiman.", " Chora ko'ring.", " Bu to'g'rimi?", " Juda norozi bo'ldim."])
         out.append({"matn": noise(t.strip()[0].upper() + t.strip()[1:]), "asos": "arzimas"})
