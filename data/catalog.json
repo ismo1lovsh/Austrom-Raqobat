@@ -1,0 +1,58 @@
+[
+ {
+  "url": "https://lex.uz/docs/-4704",
+  "short": "IHHQ",
+  "type": "orq",
+  "soha": "Iste'molchilar huquqlari",
+  "nom": "Iste'molchilarning huquqlarini himoya qilish to'g'risida"
+ },
+ {
+  "url": "https://lex.uz/uz/docs/-6052631",
+  "short": "REKLAMA",
+  "type": "orq",
+  "soha": "Reklama",
+  "nom": "Reklama to'g'risida (O'RQ-776)"
+ },
+ {
+  "url": "https://lex.uz/uz/docs/-3336169",
+  "short": "MUROJAAT",
+  "type": "orq",
+  "soha": "Murojaatlar",
+  "nom": "Jismoniy va yuridik shaxslarning murojaatlari to'g'risida (O'RQ-445)"
+ },
+ {
+  "url": "https://lex.uz/uz/docs/-111189",
+  "short": "FK1",
+  "type": "kodeks",
+  "soha": "Fuqarolik huquqi",
+  "nom": "Fuqarolik kodeksi (1-qism)"
+ },
+ {
+  "url": "https://lex.uz/uz/docs/-180552",
+  "short": "FK2",
+  "type": "kodeks",
+  "soha": "Fuqarolik huquqi",
+  "nom": "Fuqarolik kodeksi (2-qism)"
+ },
+ {
+  "url": "https://lex.uz/uz/docs/-97664",
+  "short": "MJTK",
+  "type": "kodeks",
+  "soha": "Ma'muriy huquq",
+  "nom": "Ma'muriy javobgarlik to'g'risidagi kodeks"
+ },
+ {
+  "url": "https://lex.uz/uz/docs/-3517337",
+  "short": "FPK",
+  "type": "kodeks",
+  "soha": "Fuqarolik protsessi",
+  "nom": "Fuqarolik protsessual kodeksi"
+ },
+ {
+  "url": "https://lex.uz/uz/docs/-6445145",
+  "short": "KONST",
+  "type": "konst",
+  "soha": "Konstitutsiyaviy huquq",
+  "nom": "Konstitutsiya"
+ }
+]

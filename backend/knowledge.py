@@ -1,7 +1,7 @@
 """Huquqiy bilim bazasi.
 
 1) data/huquqlar.json — huquq/majburiyat kartochkalari va tekshirilgan qonun moddalari (qisqa bayon)
-2) data/qonunlar/*.txt|.docx|.pdf — jamoa yuklagan rasmiy qonun matnlari; moddalarga ajratiladi
+2) data/articles.jsonl + docs.json — lex.uz dan yuklangan rasmiy qonun moddalari (catalog.json bo'yicha)
 Qidiruv: TF-IDF (belgi n-gram), natija — aniq qonun nomi va modda raqami bilan.
 """
 import json
@@ -15,15 +15,60 @@ from sklearn.metrics.pairwise import cosine_similarity
 import config
 from textnorm import norm
 
-LAWS_DIR = config.DATA / "qonunlar"
+ARTICLES = config.DATA / "articles.jsonl"   # lex.uz dan yuklangan moddalar (eski Donishmand formati)
+DOCS = config.DATA / "docs.json"            # yuklangan hujjatlar ro'yxati
+CATALOG = config.DATA / "catalog.json"      # qaysi qonunlar bazada bo'lishi kerak (lex.uz havolalari)
 KB = json.load(open(config.DATA / "huquqlar.json", encoding="utf-8"))
-ITEMS, LAWS = [], []          # kartochkalar, yuklangan qonun moddalari
-_vec = _mat = None
+ITEMS, LAWS = [], []          # kartochkalar, rasmiy qonun moddalari
+_vec = _mat = _wvec = _wmat = None
 _J = ["Hujjatga taklif yuborish", "Audioni tinglash", "Hujjat elementidan havola olish", "Oldingi tahrirga qarang",
       "Ҳужжатга таклиф юбориш", "Аудиони тинглаш", "Ҳужжат элементидан ҳавола олиш", "Олдинги таҳрирга қаранг"]
 JUNK = re.compile("|".join(r"\s+".join(map(re.escape, j.split())) + r"\.?" for j in _J))
-MODDA_RX = re.compile(r"^\s*(\d+)\s*[-–]?\s*(?:modda|модда|статья)\.?\s*(.*)$", re.I)
+AMEND = re.compile(r"\((?:[^()]|\([^()]*\))*(?:tahririda|bilan qo.?shilgan|bilan chiqarilgan|таҳририда|киритилган)(?:[^()]|\([^()]*\))*\)")
+MODDA_RX = re.compile(r"^\s*(\d+(?:-\d+)?)\s*[-–]?\s*(?:modda|модда|статья)\.?\s*(.*)$", re.I)
 MODDA_RX2 = re.compile(r"^\s*(?:статья|article)\s+(\d+)\.?\s*(.*)$", re.I)
+
+
+def clean(t, title=""):
+    t = re.sub(r"\s+", " ", AMEND.sub("", JUNK.sub(" ", t or ""))).strip()
+    if title:
+        t = re.sub(r"^(" + re.escape(title.strip(" .")) + r"[\s.]*)+", "", t).strip()
+    return t
+
+
+def docs():
+    return json.load(open(DOCS, encoding="utf-8")) if DOCS.exists() else []
+
+
+def catalog():
+    return json.load(open(CATALOG, encoding="utf-8")) if CATALOG.exists() else []
+
+
+def read_articles():
+    if not ARTICLES.exists():
+        return []
+    return [json.loads(l) for l in ARTICLES.read_text(encoding="utf-8").splitlines() if l.strip()]
+
+
+def save_doc(short, title, url, arts, typ="", soha=""):
+    """Hujjat moddalarini articles.jsonl ga yozadi (shu hujjatning eskisini almashtiradi) va docs.json ni yangilaydi."""
+    keep = [a for a in read_articles() if a.get("doc") != short]
+    for i, a in enumerate(arts):
+        a.update(doc=short, code=title, url=url, order=a.get("order", i + 1), id=f"{short}-{a['number']}")
+    with open(ARTICLES, "w", encoding="utf-8") as f:
+        for a in keep + arts:
+            f.write(json.dumps(a, ensure_ascii=False) + "\n")
+    d = [x for x in docs() if x["short"] != short]
+    d.append({"short": short, "title": title, "url": url, "type": typ, "soha": soha, "moddalar": len(arts)})
+    json.dump(d, open(DOCS, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+
+def delete_doc(short):
+    keep = [a for a in read_articles() if a.get("doc") != short]
+    with open(ARTICLES, "w", encoding="utf-8") as f:
+        for a in keep:
+            f.write(json.dumps(a, ensure_ascii=False) + "\n")
+    json.dump([x for x in docs() if x["short"] != short], open(DOCS, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
 def _read(p: Path) -> str:
@@ -38,32 +83,22 @@ def _read(p: Path) -> str:
     return ""
 
 
-def parse_law(p: Path):
+def parse_file(p: Path):
+    """Yuklangan fayl (.txt/.docx/.pdf) -> (nom, moddalar). Birinchi qator — qonun nomi."""
     lines = [l.rstrip() for l in _read(p).splitlines()]
     title = next((l.strip() for l in lines if l.strip()), p.stem)[:200]
-    url = next((l.split(":", 1)[1].strip() for l in lines[:5] if l.lower().startswith("manba:")), None)
     arts, cur = [], None
     for l in lines:
         m = MODDA_RX.match(l) or MODDA_RX2.match(l)
         if m:
             if cur:
                 arts.append(cur)
-            cur = {"modda": m.group(1), "sarlavha": m.group(2).strip(), "matn": []}
+            cur = {"number": m.group(1), "title": m.group(2).strip(" ."), "text": ""}
         elif cur is not None and l.strip():
-            cur["matn"].append(l.strip())
+            cur["text"] += l.strip() + "\n"
     if cur:
         arts.append(cur)
-    out = []
-    for a in arts:
-        txt = re.sub(r"\s+", " ", JUNK.sub(" ", " ".join(a["matn"]))).strip()
-        txt = re.sub(r"\((?:[^()]|\([^()]*\))*(?:tahririda|bilan qo.?shilgan|bilan chiqarilgan|таҳририда|киритилган)(?:[^()]|\([^()]*\))*\)", "", txt).strip()
-        if a["sarlavha"]:
-            txt = re.sub(r"^(" + re.escape(a["sarlavha"].strip(" .")) + r"[\s.]*)+", "", txt).strip()  # takrorlangan sarlavha
-        if len(txt) < 20:
-            continue
-        out.append({"id": f"{p.stem}:{a['modda']}", "qonun": title, "fayl": p.name, "modda": a["modda"], "sarlavha": JUNK.sub("", a["sarlavha"]).strip(" .—"),
-                    "matn": txt[:4000], "manba": f"{title}, {a['modda']}-modda", "bo_lim": "qonun_matni", "url": url})
-    return title, out
+    return title, [a for a in arts if len(a["text"]) > 15]
 
 
 def reload():
@@ -71,18 +106,28 @@ def reload():
     ITEMS = ([dict(x, bo_lim="huquq", manba=x.get("manba", KB["manba"])) for x in KB["huquqlar"]] +
              [dict(x, bo_lim="majburiyat", manba=x.get("manba", KB["manba"])) for x in KB["majburiyatlar"]] +
              [dict(x, bo_lim="qonun") for x in KB.get("qonunlar", [])])
+    titles = {d["short"]: d["title"] for d in docs()}
     LAWS = []
-    LAWS_DIR.mkdir(parents=True, exist_ok=True)
-    for p in sorted(LAWS_DIR.iterdir()):
-        if p.suffix.lower() in (".txt", ".docx", ".pdf"):
-            try:
-                LAWS += parse_law(p)[1]
-            except Exception as e:
-                print("qonun o'qilmadi:", p.name, e)
-    docs = [" ".join(x["uz"]) + " " + x.get("kalit", "") + " " + " ".join(x["ru"]) for x in ITEMS] + \
-           [f"{x['sarlavha']} {x['sarlavha']} {x['sarlavha']} {x['matn'][:1500]}" for x in LAWS]
-    _vec = TfidfVectorizer(preprocessor=norm, analyzer="char_wb", ngram_range=(3, 5), sublinear_tf=True).fit(docs)
-    _mat = _vec.transform(docs)
+    for a in read_articles():
+        qonun = titles.get(a.get("doc")) or a.get("code") or a.get("doc")
+        sar = clean(a.get("title", "")).strip(" .—")
+        txt = clean(a.get("text", ""), sar)
+        if len(txt) < 15:
+            continue
+        LAWS.append({"id": a["id"], "qonun": qonun, "fayl": a.get("doc"), "modda": a.get("number"), "sarlavha": sar, "matn": txt[:4000],
+                     "manba": f"{qonun}, {a.get('number')}-modda", "bo_lim": "qonun_matni", "url": a.get("url"), "bob": a.get("bob", "")})
+    docs_ = [" ".join(x["uz"]) + " " + x.get("kalit", "") + " " + " ".join(x["ru"]) for x in ITEMS] + \
+            [f"{x['sarlavha']} {x['sarlavha']} {x['sarlavha']} {x['matn'][:1500]}" for x in LAWS]
+    # gibrid qidiruv: belgi n-gram (imlo/qo'shimchalarga chidamli) + so'z (aniq atamalar)
+    global _wvec, _wmat
+    _vec = TfidfVectorizer(preprocessor=norm, analyzer="char_wb", ngram_range=(3, 5), sublinear_tf=True).fit(docs_)
+    _mat = _vec.transform(docs_)
+    _wvec = TfidfVectorizer(preprocessor=lambda t: re.sub(r"(lar|larni|ning|ni|ga|da|dan|ini|ish|ishdi|di|i)\b", "", norm(t)), sublinear_tf=True, min_df=1).fit(docs_)
+    _wmat = _wvec.transform(docs_)
+
+
+def _scores(q):
+    return 0.5 * cosine_similarity(_vec.transform([q]), _mat)[0] + 0.5 * cosine_similarity(_wvec.transform([q]), _wmat)[0]
 
 
 def laws_summary():
@@ -94,25 +139,23 @@ def laws_summary():
 
 def search(q, k=3):
     """Kartochkalar (UI uchun)."""
-    s = cosine_similarity(_vec.transform([q]), _mat)[0][:len(ITEMS)]
+    s = _scores(q)[:len(ITEMS)]
     return [ITEMS[i] for i in s.argsort()[::-1][:k] if s[i] > 0.05]
 
 
 def search_laws(q, k=4):
-    """Javob uchun manbalar: avval yuklangan rasmiy qonun moddalari, keyin tekshirilgan qisqa bayonlar."""
-    s = cosine_similarity(_vec.transform([q]), _mat)[0]
+    """Javob manbalari: rasmiy qonun moddalari va tekshirilgan bayonlar bitta reytingda.
+    Iste'molchilar huquqlari qonuni (IHHQ) bazada bo'lsa, umumiy kartochkalar ishlatilmaydi."""
+    s = _scores(q)
     n = len(ITEMS)
-    law_hits = [(s[n + i], LAWS[i]) for i in range(len(LAWS)) if s[n + i] > 0.08]
-    law_hits.sort(key=lambda x: -x[0])
-    # rasmiy qonunlar yuklangan bo'lsa, umumiy kartochkalar javob manbai sifatida ishlatilmaydi (faqat tekshirilgan modda bayonlari)
-    card_hits = [(s[i], ITEMS[i]) for i in range(n) if s[i] > 0.06 and (not LAWS or ITEMS[i]["bo_lim"] == "qonun")]
-    card_hits.sort(key=lambda x: -x[0])
-    res = [x for _, x in law_hits[:k]]
-    for _, x in card_hits:
-        if len(res) >= k:
-            break
-        res.append(x)
-    return res
+    rasmiy_ihhq = any(x["fayl"] == "IHHQ" for x in LAWS)
+    cand = [(s[n + i], LAWS[i]) for i in range(len(LAWS)) if s[n + i] > 0.12]
+    cand += [(s[i], ITEMS[i]) for i in range(n) if s[i] > 0.08 and (ITEMS[i]["bo_lim"] == "qonun" or not rasmiy_ihhq)]
+    cand.sort(key=lambda x: -x[0])
+    if not cand:
+        return []
+    top = cand[0][0]
+    return [x for sc, x in cand if sc >= 0.75 * top][:k]
 
 
 def as_source(x):

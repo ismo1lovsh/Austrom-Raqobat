@@ -89,11 +89,13 @@ def parse(html):
 
 
 def slug(title):
-    s = re.sub(r"[^a-z0-9]+", "_", title.lower().replace("ʻ", "").replace("'", "").replace("‘", ""))[:60].strip("_")
-    return s or "qonun"
+    s = re.sub(r"[^a-z0-9]+", "_", title.lower().replace("ʻ", "").replace("'", "").replace("‘", ""))[:24].strip("_").upper()
+    return s or "QONUN"
 
 
-def fetch_save(url: str) -> dict:
+def fetch_save(url: str, short: str = "", typ: str = "", soha: str = "") -> dict:
+    """lex.uz -> moddalar -> data/articles.jsonl + docs.json (eski Donishmand formati)."""
+    import knowledge
     last = ""
     for u in variants(url.strip()):
         try:
@@ -107,15 +109,10 @@ def fetch_save(url: str) -> dict:
             last = f"{u}: {e}"
     else:
         raise RuntimeError(f"lex.uz dan o'qib bo'lmadi ({last})")
-    lines = [title, f"Manba: {url.strip()}", ""]
-    for a in arts:
-        lines.append(f"{a['n']}-modda. {a['t']}")
-        lines += a["x"]
-        lines.append("")
-    p = config.DATA / "qonunlar" / f"{slug(title)}.txt"
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text("\n".join(lines), encoding="utf-8")
-    return {"qonun": title, "moddalar": len(arts), "fayl": p.name, "url": url}
+    short = short or slug(title)
+    out = [{"number": a["n"], "title": a["t"], "text": "\n".join(a["x"]), "order": i + 1} for i, a in enumerate(arts)]
+    knowledge.save_doc(short, title, url.strip(), out, typ, soha)
+    return {"qonun": title, "moddalar": len(out), "short": short, "url": url}
 
 
 # ------------------------------------------------------------------ katalog: ishga tushganda yetishmaganlarini avtomatik yuklash
@@ -126,33 +123,26 @@ HOLAT = {"jarayon": False, "xabar": [], "katalog": []}
 
 
 def _katalog():
-    p = config.DATA / "qonunlar" / "katalog.json"
-    return json.load(open(p, encoding="utf-8")) if p.exists() else []
-
-
-def _bor_urllar():
-    out = set()
-    for p in (config.DATA / "qonunlar").glob("*.txt"):
-        for line in p.read_text(encoding="utf-8", errors="ignore").splitlines()[:3]:
-            if line.lower().startswith("manba:"):
-                out.add(re.sub(r"\D", "", line.split(":", 1)[1]))
-    return out
+    import knowledge
+    return knowledge.catalog()
 
 
 def sync_katalog(on_done=None):
-    """katalog.json dagi qonunlardan yuklanmaganlarini lex.uz dan oladi (fon rejimida)."""
+    """catalog.json dagi qonunlardan bazada yo'qlarini lex.uz dan oladi (fon rejimida)."""
+    import knowledge
+
     def run():
         HOLAT["jarayon"] = True
-        bor = _bor_urllar()
-        for k in _katalog():
-            if re.sub(r"\D", "", k["url"]) in bor:
+        bor = {d["short"] for d in knowledge.docs()}
+        for k in knowledge.catalog():
+            if k["short"] in bor:
                 continue
             try:
-                r = fetch_save(k["url"])
+                r = fetch_save(k["url"], k["short"], k.get("type", ""), k.get("soha", ""))
                 HOLAT["xabar"].append(f"OK: {r['qonun']} — {r['moddalar']} modda")
+                if on_done:
+                    on_done()
             except Exception as e:
-                HOLAT["xabar"].append(f"XATO: {k['nom']} — {str(e)[:120]}")
+                HOLAT["xabar"].append(f"XATO: {k.get('nom', k['short'])} — {str(e)[:120]}")
         HOLAT["jarayon"] = False
-        if on_done:
-            on_done()
     threading.Thread(target=run, daemon=True).start()

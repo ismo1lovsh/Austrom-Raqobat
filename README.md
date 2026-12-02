@@ -48,7 +48,10 @@ Bugun iste'molchi qo'mitaga o'zi keladi. Murojaat rasmiylashtiriladi, hududga yu
    - Arzimas holatda (masalan, suv shishasidagi etiketka) shikoyat qabul qilinmaydi: bobo tushuntiradi va sotuvchiga muloyim kelishuv xatini tayyorlaydi.
    - Sintetik shablonlar bir-biridan oson ajraladi (test aniqligi 100%). Real ma'lumotda qayta baholanadi.
 10. **Tinchlantirish**: matn (so'zlar, undov, bosh harflar) va ovoz (balandlik, tezlik) bo'yicha hayajon aniqlanadi. Faqat shunda bobo avval tinchlantiradi va savolni qayta so'raydi; ketma-ket takrorlanmaydi.
-11. **Qonunlar bazasi**: panelning «Qonunlar bazasi» bo'limidan rasmiy matn (.txt/.docx/.pdf) yuklanadi. Matn moddalarga ajratiladi, bobo va huquqiy baho faqat shu moddalarga tayanadi va manbani «hujjat, N-modda» ko'rinishida ko'rsatadi.
+11. **Qonunlar bazasi** (eski Donishmand formatida): `data/catalog.json` (lex.uz havolalari) → `data/articles.jsonl` (moddalar) + `data/docs.json`.
+   - Ma'muriy javobgarlik kodeksi, Fuqarolik protsessual kodeksi va Konstitutsiya bazada tayyor turadi.
+   - Katalogdagi qolganlari (Iste'molchilar huquqlari, Reklama, Murojaatlar qonuni, Fuqarolik kodeksi) server ishga tushganda yoki `python tools/scrape_lex.py --hammasi` bilan lex.uz dan yuklanadi.
+   - Qidiruv gibrid (belgi + so'z TF-IDF). Bobo faqat shu moddalarga tayanadi va manbani «hujjat, N-modda» ko'rinishida ko'rsatadi.
 12. **Ariza shabloni**: O'RQ-445, 6-modda talablari bo'yicha (F.I.Sh., yashash joyi, organning aniq nomi, mazmun, imzo). Tegishli boshqarmaga yuboriladi; ko'rib chiqish muddati — 28-modda (15 kun / bir oygacha).
 13. **Dalillar**: har bir fayl SHA-256 bilan muhrlanadi va murojaat bilan birga saqlanadi.
 14. **Baholash va reyting**: hal bo'lgan murojaatni iste'molchi insof bilan 1–5 baholaydi. MChJ rangi shikoyatlar soniga emas, bartaraf etish darajasiga qarab hisoblanadi: hal qilish 45%, muddatida javob 25%, baho 30%.

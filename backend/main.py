@@ -617,20 +617,23 @@ def decision(cid: int, body: dict):
 @app.get("/api/panel/qonunlar")
 def laws_list():
     import lex
-    return {"fayllar": knowledge.laws_summary(), "katalog": lex._katalog(), "holat": lex.HOLAT, "qisqa_bayonlar": [{"id": x["id"], "manba": x["manba"]} for x in knowledge.KB.get("qonunlar", [])]}
+    return {"fayllar": knowledge.laws_summary(), "katalog": knowledge.catalog(), "holat": lex.HOLAT, "qisqa_bayonlar": [{"id": x["id"], "manba": x["manba"]} for x in knowledge.KB.get("qonunlar", [])]}
 
 
 @app.post("/api/panel/qonunlar")
 async def laws_upload(file: UploadFile = File(...)):
+    import lex
     ext = Path(file.filename or "").suffix.lower()
     if ext not in (".txt", ".docx", ".pdf"):
         raise HTTPException(400, ".txt, .docx yoki .pdf")
-    p = knowledge.LAWS_DIR / Path(file.filename).name
+    p = config.UPLOADS / ("qonun_" + uuid.uuid4().hex + ext)
     p.write_bytes(await file.read())
-    title, arts = knowledge.parse_law(p)
+    title, arts = knowledge.parse_file(p)
+    p.unlink(missing_ok=True)
     if not arts:
-        p.unlink(missing_ok=True)
         raise HTTPException(422, "Moddalar topilmadi — matnda «1-modda. …» ko'rinishidagi sarlavhalar bo'lishi kerak")
+    short = lex.slug(Path(file.filename).stem)
+    knowledge.save_doc(short, title, "", arts)
     knowledge.reload()
     return {"qonun": title, "moddalar": len(arts), "fayllar": knowledge.laws_summary()}
 
@@ -643,16 +646,16 @@ def laws_from_lex(body: dict):
     if "lex.uz" not in url:
         raise HTTPException(400, "lex.uz havolasini kiriting")
     try:
-        r = lex.fetch_save(url)
+        r = lex.fetch_save(url, (body.get("short") or "").strip().upper())
     except Exception as e:
         raise HTTPException(502, str(e)[:300])
     knowledge.reload()
     return dict(r, fayllar=knowledge.laws_summary())
 
 
-@app.delete("/api/panel/qonunlar/{name}")
-def laws_delete(name: str):
-    (knowledge.LAWS_DIR / Path(name).name).unlink(missing_ok=True)
+@app.delete("/api/panel/qonunlar/{short}")
+def laws_delete(short: str):
+    knowledge.delete_doc(short)
     knowledge.reload()
     return {"fayllar": knowledge.laws_summary()}
 
