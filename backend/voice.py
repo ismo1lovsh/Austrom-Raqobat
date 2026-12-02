@@ -62,6 +62,8 @@ def tts(text: str, lang: str = "uz") -> bytes:
     v = _voice(lg)
     if v:
         body["voice_id"] = v
+    if config.VOICELAB_MODEL and lg == "uz":
+        body["model_id"] = config.VOICELAB_MODEL
     r = httpx.post(f"{VL}/tts", headers=_h({"Idempotency-Key": "tts-" + uuid.uuid4().hex}), json=body, timeout=120)
     if r.status_code == 200:
         return r.content

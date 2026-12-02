@@ -25,3 +25,14 @@ if src.exists():
         print("STT natija:", voice.stt(src.read_bytes(), src.name, "audio/wav", "uz"))
     except Exception as e:
         print("STT XATO:", e)
+
+# Claude kalitini tekshirish
+import llm  # noqa: E402
+if llm.enabled():
+    try:
+        m = llm.client().messages.create(model=config.CLAUDE_MODEL, max_tokens=20, messages=[{"role": "user", "content": "Salom"}])
+        print("Claude OK:", m.content[0].text[:60])
+    except Exception as e:
+        print("Claude XATO:", str(e)[:300])
+else:
+    print("Claude kaliti yo'q")
