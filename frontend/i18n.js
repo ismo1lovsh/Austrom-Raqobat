@@ -1,0 +1,84 @@
+// 4 xil ko'rinish: o'zbek (lotin), o'zbek (kirill), rus, ingliz
+const LANGS = [["uz", "UZ"], ["uzc", "ЎЗ"], ["ru", "RU"], ["en", "EN"]];
+
+function lat2cyr(s) {
+  if (!s) return s;
+  const pairs = [["O'", "Ў"], ["o'", "ў"], ["G'", "Ғ"], ["g'", "ғ"], ["O‘", "Ў"], ["o‘", "ў"], ["G‘", "Ғ"], ["g‘", "ғ"],
+    ["Sh", "Ш"], ["SH", "Ш"], ["sh", "ш"], ["Ch", "Ч"], ["CH", "Ч"], ["ch", "ч"], ["Yo", "Ё"], ["yo", "ё"], ["Yu", "Ю"], ["yu", "ю"],
+    ["Ya", "Я"], ["ya", "я"], ["Ye", "Е"], ["ye", "е"], ["ng", "нг"]];
+  const one = { a: "а", b: "б", d: "д", e: "е", f: "ф", g: "г", h: "ҳ", i: "и", j: "ж", k: "к", l: "л", m: "м", n: "н", o: "о", p: "п", q: "қ", r: "р", s: "с", t: "т", u: "у", v: "в", x: "х", y: "й", z: "з", "'": "ъ", "’": "ъ" };
+  let out = "", i = 0;
+  // HTML teglari va {o'zgaruvchi}larni o'zgartirmaymiz
+  while (i < s.length) {
+    if (s[i] === "<") { const j = s.indexOf(">", i); out += s.slice(i, j + 1); i = j + 1; continue; }
+    if (s[i] === "{") { const j = s.indexOf("}", i); out += s.slice(i, j + 1); i = j + 1; continue; }
+    let hit = false;
+    for (const [l, c] of pairs) if (s.startsWith(l, i)) { out += c; i += l.length; hit = true; break; }
+    if (hit) continue;
+    const ch = s[i], lo = ch.toLowerCase();
+    if (lo === "e" && (i === 0 || /[\s"(«-]/.test(s[i - 1]))) { out += ch === lo ? "э" : "Э"; i++; continue; }
+    if (one[lo]) { out += ch === lo ? one[lo] : one[lo].toUpperCase(); i++; continue; }
+    out += ch; i++;
+  }
+  return out;
+}
+
+const T = {
+  brand_sub: ["Iste'molchi himoyasi", "Защита потребителей", "Consumer protection"],
+  nav_home: ["Bosh sahifa", "Главная", "Home"], nav_new: ["Murojaat", "Обращение", "Complaint"],
+  nav_my: ["Murojaatlarim", "Мои обращения", "My complaints"], nav_rights: ["Huquqlar", "Права", "Rights"],
+  hello: ["Assalomu alaykum! Men Donishmand boboman.", "Здравствуйте! Я — Донишманд бобо.", "Hello! I am Donishmand bobo."],
+  hello_sub: ["Xarid bilan bog'liq muammoingizni ayting — maslahat beraman va murojaatni kerakli idoraga yo'naltiraman.",
+    "Расскажите о проблеме с покупкой — я дам совет и направлю обращение в нужный орган.",
+    "Tell me about a problem with a purchase — I will advise you and route your complaint to the right authority."],
+  mic_hint: ["Bosing va gapiring", "Нажмите и говорите", "Tap and speak"], mic_stop: ["To'xtatish", "Остановить", "Stop"],
+  ask_ph: ["Savolingizni yozing…", "Напишите вопрос…", "Type your question…"],
+  q1: ["Muddati o'tgan mahsulot sotishdi", "Продали просроченный товар", "I was sold an expired product"],
+  q2: ["Chek bermadi", "Не дали чек", "No receipt was given"], q3: ["Pulimni qaytarishmayapti", "Не возвращают деньги", "They won't refund me"],
+  q4: ["Reklama aldadi", "Реклама обманула", "Misleading advert"],
+  file_complaint: ["Murojaat yuborish", "Отправить обращение", "File a complaint"],
+  thinking: ["Bobo o'ylayapti…", "Бобо думает…", "Bobo is thinking…"], listening: ["Eshityapman…", "Слушаю…", "Listening…"],
+  sources: ["Manba", "Источник", "Source"], advisory: ["Maslahat tavsiyaviy xarakterda", "Совет носит рекомендательный характер", "Advice is for guidance only"],
+  // wizard
+  w_title: ["Yangi murojaat", "Новое обращение", "New complaint"],
+  s1: ["Nima bo'ldi?", "Что случилось?", "What happened?"], s2: ["Dalil", "Доказательства", "Evidence"], s3: ["Joy", "Место", "Place"], s4: ["AI natija", "Результат AI", "AI result"],
+  s1_ph: ["Masalan: bugun do'kondan sut oldim, muddati o'tib ketgan ekan, chek ham berishmadi…",
+    "Например: сегодня купил молоко, срок годности истёк, чек не дали…", "E.g.: I bought milk today, it was past its expiry date and no receipt was given…"],
+  or_speak: ["yoki ovoz bilan ayting", "или скажите голосом", "or say it out loud"],
+  next: ["Davom etish", "Далее", "Next"], back: ["Orqaga", "Назад", "Back"], skip: ["O'tkazib yuborish", "Пропустить", "Skip"],
+  photo_label: ["Yorliqni rasmga olish", "Сфотографировать этикетку", "Photograph the label"],
+  upload_doc: ["Chek / kafolat yuklash (rasm yoki PDF)", "Загрузить чек / гарантию (фото или PDF)", "Upload receipt / warranty (photo or PDF)"],
+  reading: ["AI hujjatni o'qiyapti…", "AI читает документ…", "AI is reading the document…"],
+  ocr_fail: ["Avtomatik o'qib bo'lmadi — sanani o'zingiz kiriting", "Не удалось распознать — введите дату вручную", "Couldn't read it — enter the date manually"],
+  exp_date: ["Yaroqlilik muddati", "Срок годности", "Expiry date"], no_receipt: ["Chek berilmadi / fiskal emas", "Чек не выдан / не фискальный", "No receipt / not fiscal"],
+  check: ["Tekshirish", "Проверить", "Check"], expired: ["Muddati o'tgan", "Просрочено", "Expired"], days_ago: ["kun oldin", "дн. назад", "days ago"],
+  valid: ["Muddati o'tmagan", "Срок не истёк", "Not expired"],
+  locate: ["Joylashuvimni aniqlash", "Определить моё местоположение", "Detect my location"],
+  near_title: ["Yaqin atrofdagi savdo nuqtalari", "Торговые точки рядом", "Nearby stores"],
+  demo_loc: ["Joylashuv olinmadi — demo uchun Chilonzor tumani ko'rsatildi", "Геолокация недоступна — для демо показан Чиланзар", "Location unavailable — showing Chilonzor for the demo"],
+  m: ["m", "м", "m"], sample: ["namuna", "образец", "sample"],
+  routing: ["Yo'naltirish (AI tavsiyasi)", "Маршрутизация (рекомендация AI)", "Routing (AI recommendation)"],
+  type: ["Muammo turi", "Тип проблемы", "Problem type"], severity: ["Jiddiylik", "Серьёзность", "Severity"], confidence: ["Ishonch", "Уверенность", "Confidence"],
+  keywords: ["Qaror asoslari", "Основания решения", "Decision cues"], human: ["Yakuniy qarorni mas'ul xodim qabul qiladi", "Окончательное решение принимает сотрудник", "A responsible officer makes the final decision"],
+  claim: ["Sotuvchiga talabnoma", "Претензия продавцу", "Claim to the seller"], download: ["Yuklab olish", "Скачать", "Download"],
+  send: ["Yuborish", "Отправить", "Send"], sent: ["Murojaat yuborildi!", "Обращение отправлено!", "Complaint sent!"],
+  sent_sub: ["Qo'mitaning rasmiy boshqarmasiga yuborildi. Holatini shu yerda kuzatasiz.", "Направлено в официальное управление комитета. Статус можно отслеживать здесь.", "Sent to the committee's official department. Track its status here."],
+  empty_my: ["Hali murojaat yo'q", "Обращений пока нет", "No complaints yet"],
+  st_yuborildi: ["Yuborildi", "Отправлено", "Sent"], st_boshqarmada: ["Rasmiy boshqarmada", "В управлении", "At the department"],
+  st_organda: ["O'rganilmoqda", "На рассмотрении", "Under review"], st_mchj_javob: ["Javob berildi", "Получен ответ", "Answered"],
+  st_hal_qilindi: ["Hal qilindi", "Решено", "Resolved"], st_rad_etildi: ["Rad etildi", "Отклонено", "Rejected"],
+  biz_answer: ["Sotuvchi javobi", "Ответ продавца", "Seller's reply"], timeline: ["Holat", "Статус", "Status"],
+  rights_t: ["Iste'molchi huquqlari", "Права потребителя", "Consumer rights"], duties_t: ["Iste'molchi majburiyatlari", "Обязанности потребителя", "Consumer duties"],
+  search: ["Qidirish…", "Поиск…", "Search…"],
+  sev_past: ["Past", "Низкая", "Low"], "sev_o'rta": ["O'rta", "Средняя", "Medium"], sev_yuqori: ["Yuqori", "Высокая", "High"],
+  voice_off: ["Ovoz xizmati sozlanmagan — matn bilan yozing", "Голосовой сервис не настроен — напишите текстом", "Voice service not configured — please type"],
+  need_text: ["Avval muammoni yozing yoki ayting", "Сначала опишите проблему", "Describe the problem first"],
+  pick_store: ["Savdo nuqtasini tanlang", "Выберите торговую точку", "Choose the store"],
+};
+let LANG = localStorage.getItem("lang") || "uz";
+function t(k) {
+  const v = T[k]; if (!v) return k;
+  if (LANG === "uzc") return lat2cyr(v[0]);
+  return v[{ uz: 0, ru: 1, en: 2 }[LANG]];
+}
+function tx(s) { return LANG === "uzc" ? lat2cyr(s) : s; } // ma'lumotlar (o'zbekcha) uchun
