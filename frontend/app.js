@@ -162,22 +162,41 @@ async function recordToggle(btn, onText, small) {
   } };
   btn.classList.add("rec"); btn.innerHTML = STP(); syncNav(true);
 }
-let audio = null, speakTimer = null, speakQueue = [];
+// Ovoz: bir vaqtda faqat BITTA javob o'qiladi (oxirgisi). Chatdan/ilovadan chiqilsa, ekran o'chsa — darhol to'xtaydi.
+let audio = null, speakTimer = null, speakQueue = [], SPK = 0, ttsCtl = null;
 function setSpeaking(on) { document.querySelectorAll(".bobo").forEach(b => b.classList.toggle("speaking", on)); }
-function stopSpeak() { speakQueue = []; if (audio) { audio.onended = null; audio.pause(); audio = null; } clearTimeout(speakTimer); setSpeaking(false); }
+function stopSpeak() {
+  SPK++; speakQueue = [];
+  if (ttsCtl) { try { ttsCtl.abort(); } catch (e) {} ttsCtl = null; }
+  if (audio) { const a = audio; audio = null; a.onended = a.onplay = a.onpause = null; try { a.pause(); a.removeAttribute("src"); a.load(); } catch (e) {} }
+  try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {}
+  clearTimeout(speakTimer); setSpeaking(false);
+}
 async function speak(text, onDone, force) {
   stopSpeak();
+  const my = SPK;
   if (MUTE && !force) { onDone && onDone(); return; }
+  if (document.hidden) return;
   try {
-    const blob = await api("/api/tts", { json: { text, lang: LANG } });
-    audio = new Audio(URL.createObjectURL(blob));
-    audio.onplay = () => setSpeaking(true); audio.onpause = () => setSpeaking(false); audio.onended = () => { setSpeaking(false); onDone && onDone(); };
-    await audio.play();
+    ttsCtl = new AbortController();
+    const blob = await api("/api/tts", { json: { text, lang: LANG }, signal: ttsCtl.signal });
+    if (my !== SPK || document.hidden) return;           // shu orada boshqa javob boshlangan yoki ilovadan chiqilgan
+    const url = URL.createObjectURL(blob), a = new Audio(url);
+    audio = a;
+    a.onplay = () => my === SPK && setSpeaking(true); a.onpause = () => setSpeaking(false);
+    a.onended = () => { URL.revokeObjectURL(url); if (my !== SPK) return; audio = null; setSpeaking(false); onDone && onDone(); };
+    await a.play();
+    if (my !== SPK) { a.pause(); }
   } catch (e) {
+    if (my !== SPK || e.name === "AbortError") return;
     if (e.status && e.status !== 503) toast("Ovoz: " + e.message);
-    setSpeaking(true); speakTimer = setTimeout(() => { setSpeaking(false); onDone && onDone(); }, Math.min(14000, 600 + text.length * 55));
+    setSpeaking(true); speakTimer = setTimeout(() => { if (my !== SPK) return; setSpeaking(false); onDone && onDone(); }, Math.min(14000, 600 + text.length * 55));
   }
 }
+// ilovadan chiqilsa, boshqa ilovaga o'tilsa, ekran o'chsa yoki sahifa yopilsa — ovoz to'xtaydi
+document.addEventListener("visibilitychange", () => { if (document.hidden) stopSpeak(); });
+window.addEventListener("pagehide", stopSpeak);
+window.addEventListener("blur", () => { if (document.hidden) stopSpeak(); });
 function boboHTML(size = 200) {
   return `<div class="av bobo" style="width:${size}px;height:${size}px"><video class="idle" src="assets/bobo_idle.mp4" poster="assets/bobo.jpg" autoplay muted loop playsinline></video><video class="talk" src="assets/bobo_talk.mp4" autoplay muted loop playsinline></video></div>`;
 }
@@ -549,6 +568,8 @@ async function detail(id) {
       <div class="row" style="margin-top:10px;flex-wrap:wrap">${(c.organlar || []).map(o => `<span class="tag ${ORG_TAG[o]}">${orgShort(o)}</span>`).join("")}<span class="tag ${SEV_TAG[c.jiddiylik]}">${t("sev_" + c.jiddiylik)}</span></div>
       ${c.business ? `<div class="sm mut" style="margin-top:8px">${ic("store", 14)} ${esc(c.business.nom)} · ${esc(tx(c.business.tuman))}</div>` : ""}
       ${c.korib_muddati ? `<div class="sm mut" style="margin-top:4px">${t("deadline28")}: ${fmt(c.korib_muddati)}</div>` : ""}</div>
+    <div class="stl" style="margin-top:16px;display:flex;justify-content:space-between;align-items:center">Murojaat varaqasi <button class="tag t-gr" id="vqp">🖨 PDF / chop etish</button></div>
+    <div class="card" style="padding:0;overflow-x:auto">${window.Varaqa ? Varaqa.html(c) : ""}</div>
     ${(c.dalillar || []).length ? `<div class="stl" style="margin-top:16px">${t("evidence")}</div><div class="card">${c.dalillar.map(d => `<div class="ev" style="margin-top:0;align-items:center">${/\.(jpg|jpeg|png|webp)$/i.test(d.fayl) ? `<img src="/api/uploads/${d.fayl}">` : `<a class="tag t-gr" href="/api/uploads/${d.fayl}" target="_blank">PDF</a>`}<div class="sm"><b>${esc(d.nom || d.fayl)}</b><br><span class="mut">🔒 SHA-256 ${esc((d.sha256 || "").slice(0, 16))}… · ${d.vaqt ? fmt(d.vaqt) : ""}</span></div></div>`).join("")}</div>` : ""}
     ${c.biz_reply ? `<div class="card" style="margin-top:12px;border:2px solid var(--em)"><span class="tag t-em">${t("biz_answer")}</span><div style="margin-top:8px">${esc(c.biz_reply)}</div></div>` : ""}
     ${canRate ? `<div class="card" style="margin-top:12px;border:2px solid var(--sf)"><div class="stl">${t("rate_t")}</div><p class="sm mut" style="margin-top:6px">${t("rate_note")}</p>
@@ -560,6 +581,7 @@ async function detail(id) {
       ${order.slice(order.indexOf(c.status) + 1).map(s => `<div class="s" style="opacity:.4"><div class="d"><b style="background:#D6CDBB">·</b><i></i></div><div class="x"><b>${t("st_" + s)}</b></div></div>`).join("")}</div>
     ${c.murojaat ? `<details class="card right"><summary>${ic("doc", 18)} ${t("gov_claim")}</summary><p style="white-space:pre-wrap;font-size:13.5px">${esc(c.murojaat)}</p></details>` : ""}
     ${c.talabnoma ? `<details class="card right"><summary>${ic("doc", 18)} ${t("claim")}</summary><p style="white-space:pre-wrap;font-size:13.5px">${esc(c.talabnoma)}</p></details>` : ""}`;
+  $("#vqp") && ($("#vqp").onclick = () => Varaqa.print(c));
   if (canRate) {
     let v = 0;
     document.querySelectorAll("#stars button").forEach(b => b.onclick = () => { v = +b.dataset.s; document.querySelectorAll("#stars button").forEach(x => x.style.color = +x.dataset.s <= v ? "#E39B2D" : "#D6CDBB"); $("#rs").disabled = false; });

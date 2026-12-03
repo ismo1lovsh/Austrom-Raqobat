@@ -86,7 +86,33 @@ def classify(body: dict):
 
 # ================================================================ OneID va tariflar
 SINTETIK = {"id": "oneid-demo-1", "fio": "Ismoilov Shohruhmirzo Avaz o'g'li", "tugilgan": "28.04.2005",
-            "manzil": "Samarqand viloyati, Ishtixon tumani", "jshshir": "sintetik (namuna)", "manba": "oneid-demo"}
+            "manzil": "Samarqand viloyati, Ishtixon tumani", "jshshir": "sintetik (namuna)", "manba": "oneid-demo",
+            "jinsi": "Erkak", "bandlik": "Talaba", "telefon": "+998 90 000-00-00 (namuna)"}
+
+
+def muallif_kartasi(user, body):
+    """Murojaat muallifi haqida ma'lumot — FAQAT Raqobat qo'mitasi ko'radi; MChJga anonim yuboriladi."""
+    u = user or {}
+    return {"fio": u.get("fio") or "OneID orqali tasdiqlanmagan", "manzil": u.get("manzil") or "—",
+            "jinsi": u.get("jinsi") or "—", "tugilgan": u.get("tugilgan") or "—", "bandlik": u.get("bandlik") or "—",
+            "telefon": u.get("telefon") or "—", "qoshimcha_telefon": (body.get("qoshimcha_telefon") or "").strip() or "—",
+            "oneid": bool(user), "manba": u.get("manba")}
+
+
+ANONIM_YASHIR = ("murojaat", "user_id", "muallif", "device")
+
+
+def anonim(c: dict) -> dict:
+    """MChJ uchun: murojaatchining shaxsi ko'rinmaydi. Talabnoma ham ism-familiyasiz qayta tuziladi."""
+    c = dict(c)
+    for k in ANONIM_YASHIR:
+        c.pop(k, None)
+    holat_ = c.get("mazmun") or c.get("text", "")
+    c["text"] = holat_
+    c["talabnoma"] = knowledge.talabnoma({"business": c.get("business"), "tur": c.get("tur"), "holat": holat_, "dalillar": c.get("dalillar") or []},
+                                         None, anonim=True)
+    c["murojaatchi"] = "Anonim — shaxsiy ma'lumotlar faqat Raqobat qo'mitasida"
+    return c
 
 
 @app.get("/api/auth/oneid/start")
@@ -432,6 +458,7 @@ def create(body: dict, req: Request):
     b = db.BIZ_BY_ID.get(body.get("business_id"))
     dalillar = body.get("dalillar") or []
     tal, mur = _docs(text, res, b, dalillar, user)
+    mazmun = knowledge.holat(text)
     now = time.time()
     events = db.ev([], "yuborildi", "Ariza ilova orqali yuborildi" + (" (OneID tasdig'i bilan)" if user else ""), now)
     if dalillar:
@@ -451,7 +478,8 @@ def create(body: dict, req: Request):
                             "talabnoma": body.get("talabnoma") or tal, "murojaat": body.get("murojaat") or mur,
                             "organ_nomi": ai.TAX["organlar"][res["organ"]], "boshqarma": db.boshqarma(res["organ"]),
                             "status": "organda", "events": events, "deadline": now + config.BIZ_JAVOB_SOAT * 3600,
-                            "yonaltirish_muddati": now + 5 * 86400, "yonaltirildi_at": now + 2, "korib_muddati": now + 15 * 86400})
+                            "yonaltirish_muddati": now + 5 * 86400, "yonaltirildi_at": now + 2, "korib_muddati": now + 15 * 86400,
+                            "muallif": muallif_kartasi(user, body), "mazmun": mazmun, "tashkilotga_at": now + 1})
     return public(db.get(cid))
 
 
@@ -557,10 +585,7 @@ def biz_inbox(bid: int):
         raise HTTPException(404)
     items = []
     for c in db.query("business_id=?", (bid,), 200):
-        c = public(c)
-        for k in ("murojaat", "user_id"):  # shaxsiy ma'lumot sotuvchiga ko'rsatilmaydi
-            c.pop(k, None)
-        items.append(c)
+        items.append(anonim(c))  # shaxsiy ma'lumot sotuvchiga ko'rsatilmaydi — anonimlik Raqobat qo'mitasi orqali
     return {"business": db.BIZ_BY_ID[bid], "items": items, "reyting": db.reputation_table()[bid], "javob_soat": config.BIZ_JAVOB_SOAT}
 
 
@@ -575,7 +600,7 @@ def biz_reply(bid: int, cid: int, body: dict):
     events = c["events"] or []
     db.ev(events, "mchj_javob", txt)
     db.update(cid, biz_reply=txt, biz_reply_at=time.time(), status="mchj_javob", events=events)
-    return public(db.get(cid))
+    return anonim(db.get(cid))
 
 
 # ================================================================ Qo'mita paneli

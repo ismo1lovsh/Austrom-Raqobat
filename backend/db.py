@@ -54,9 +54,13 @@ def init():
         cols = {r[1] for r in c.execute("PRAGMA table_info(complaints)")}
         for col, typ in (("yonaltirish_muddati", "REAL"), ("yonaltirildi_at", "REAL"), ("user_id", "TEXT"), ("dalillar", "TEXT"),
                          ("murojaat", "TEXT"), ("baho", "INTEGER"), ("baho_izoh", "TEXT"), ("baho_at", "REAL"), ("korib_muddati", "REAL"),
-                         ("organ_nomi", "TEXT"), ("boshqarma", "TEXT")):
+                         ("organ_nomi", "TEXT"), ("boshqarma", "TEXT"), ("muallif", "TEXT"), ("mazmun", "TEXT"), ("tashkilotga_at", "REAL")):
             if col not in cols:
                 c.execute(f"ALTER TABLE complaints ADD COLUMN {col} {typ}")
+        ucols = {r[1] for r in c.execute("PRAGMA table_info(users)")}
+        for col in ("jinsi", "bandlik", "telefon"):
+            if col not in ucols:
+                c.execute(f"ALTER TABLE users ADD COLUMN {col} TEXT")
         import narx
         c.execute(narx.SCHEMA)
         if c.execute("SELECT COUNT(*) FROM complaints").fetchone()[0] == 0:
@@ -67,7 +71,7 @@ def init():
 
 def row2dict(r):
     d = dict(r)
-    for k in ("organlar", "ai", "ocr", "files", "events", "decision", "dalillar"):
+    for k in ("organlar", "ai", "ocr", "files", "events", "decision", "dalillar", "muallif"):
         if d.get(k):
             d[k] = json.loads(d[k])
     d["business"] = BIZ_BY_ID.get(d.get("business_id"))
@@ -85,8 +89,14 @@ def insert(c, d):
     cur = c.execute(f"INSERT INTO complaints({','.join(cols)}) VALUES({','.join('?' * len(cols))})", vals)
     cid = cur.lastrowid
     if not d.get("code"):
-        c.execute("UPDATE complaints SET code=? WHERE id=?", (f"2026-{4000 + cid:05d}", cid))
+        c.execute("UPDATE complaints SET code=? WHERE id=?", (kod(cid, d.get("created")), cid))
     return cid
+
+
+def kod(cid, created=None):
+    """Murojaat tartib raqami — ilovada, panelda va varaqada bir xil: 40428-ai/26 (ai — Donishmand AI orqali)."""
+    yil = time.strftime("%y", time.localtime(created or time.time()))
+    return f"{40000 + cid}-ai/{yil}"
 
 
 def get(cid):
@@ -266,7 +276,22 @@ def seed(c, n=420):
                    "business_id": b["id"], "tuman": b["tuman"], "lat": b["lat"], "lng": b["lng"], "status": st, "events": events,
                    "deadline": created + config.BIZ_JAVOB_SOAT * 3600, "biz_reply": reply, "biz_reply_at": reply_at, "baho": baho, "demo": 1,
                    "yonaltirish_muddati": created + 5 * 86400, "yonaltirildi_at": fwd, "korib_muddati": created + 15 * 86400,
-                   "organ_nomi": ai.TAX["organlar"][res["organ"]], "boshqarma": boshqarma(res["organ"])})
+                   "organ_nomi": ai.TAX["organlar"][res["organ"]], "boshqarma": boshqarma(res["organ"]),
+                   "muallif": sintetik_muallif(rnd, b), "mazmun": r["matn"], "tashkilotga_at": created + 60})
+
+
+ISM = ["Aliyev Jasur", "Karimova Dilnoza", "Rahimov Bekzod", "Yusupova Madina", "Tursunov Sardor", "Nazarova Gulnora", "Ergashev Otabek",
+       "Saidova Nilufar", "Qodirov Javohir", "Mirzayeva Shahnoza", "Hasanov Ulug'bek", "Abdullayeva Kamola"]
+BAND = ["Ishlaydi", "Ishlaydi", "Ishlaydi", "Talaba", "Nafaqada", "Ishlamaydi", "Tadbirkor"]
+
+
+def sintetik_muallif(rnd, b):
+    """Demo murojaatlar uchun to'qima muallif (haqiqiy shaxs emas)."""
+    ism = rnd.choice(ISM)
+    ayol = ism.split()[0].endswith("a")
+    return {"fio": ism + (" qizi" if ayol else " o'g'li") + " (namuna)", "manzil": f"Toshkent shahri, {b.get('tuman', '')} tumani (namuna)",
+            "jinsi": "Ayol" if ayol else "Erkak", "tugilgan": str(rnd.randint(1960, 2006)), "bandlik": rnd.choice(BAND),
+            "telefon": "+998 9X XXX-XX-XX (namuna)", "qoshimcha_telefon": "—", "oneid": True, "manba": "sintetik"}
 
 
 BOSHQARMA = {"RAQOBAT": "Toshkent shahar hududiy boshqarmasi", "SES": "Toshkent shahar sanitariya-epidemiologik osoyishtalik va jamoat salomatligi boshqarmasi",
@@ -310,9 +335,12 @@ def user_get(uid):
 
 def user_upsert(d):
     with con() as c:
-        c.execute("""INSERT INTO users(id,fio,tugilgan,manzil,jshshir,manba,plan,kredit_sarf,davr,created) VALUES(?,?,?,?,?,?,COALESCE(?, 'standart'),0,?,?)
-                     ON CONFLICT(id) DO UPDATE SET fio=excluded.fio, tugilgan=excluded.tugilgan, manzil=excluded.manzil, jshshir=excluded.jshshir""",
-                  (d["id"], d["fio"], d["tugilgan"], d["manzil"], d.get("jshshir"), d.get("manba", "oneid"), d.get("plan"), davr(), time.time()))
+        c.execute("""INSERT INTO users(id,fio,tugilgan,manzil,jshshir,manba,plan,kredit_sarf,davr,created,jinsi,bandlik,telefon)
+                     VALUES(?,?,?,?,?,?,COALESCE(?, 'standart'),0,?,?,?,?,?)
+                     ON CONFLICT(id) DO UPDATE SET fio=excluded.fio, tugilgan=excluded.tugilgan, manzil=excluded.manzil, jshshir=excluded.jshshir,
+                       jinsi=excluded.jinsi, bandlik=excluded.bandlik, telefon=excluded.telefon""",
+                  (d["id"], d["fio"], d["tugilgan"], d["manzil"], d.get("jshshir"), d.get("manba", "oneid"), d.get("plan"), davr(), time.time(),
+                   d.get("jinsi"), d.get("bandlik"), d.get("telefon")))
     return user_get(d["id"])
 
 

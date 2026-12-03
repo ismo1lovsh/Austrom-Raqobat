@@ -298,20 +298,21 @@ def fio(user):
     return user.get("fio") if user else ""
 
 
-def talabnoma(c: dict, user: dict | None = None) -> str:
+def talabnoma(c: dict, user: dict | None = None, anonim: bool = False) -> str:
     b = c.get("business") or {}
     sana = date.today().strftime("%d.%m.%Y")
     talab = TALAB.get(c.get("tur"), "huquqim buzilishini bartaraf etishingizni")
+    kim = ("Iste'molchi: anonim (Raqobat qo'mitasi orqali, Donishmand AI)\n\n" if anonim else
+           f"Iste'molchi: {fio(user) or '_______________'}\nYashash joyi: {(user or {}).get('manzil', '_______________')}\n\n")
     return (f"{b.get('nom', 'Sotuvchi')} rahbariga\n"
-            f"Iste'molchi: {fio(user) or '_______________'}\n"
-            f"Yashash joyi: {(user or {}).get('manzil', '_______________')}\n\n"
+            f"{kim}"
             f"TALABNOMA\n\n"
             f"Men {sana} sanasida sizning savdo nuqtangizda ({b.get('manzil', '')}) quyidagi holatga duch keldim:\n"
             f"{c.get('holat') or holat(c.get('text', ''))}\n\n"
             f"{KB['manba']}ga asosan {talab} talab qilaman.\n\n"
             f"Talabim qanoatlantirilmasa, vakolatli davlat organlariga va sudga murojaat qilishga majbur bo'laman.\n"
             f"Ilova (dalillar): {_dalil_list(c)}\n\n"
-            f"Sana: {sana}            Imzo: {'OneID orqali tasdiqlangan' if user else '________'}\n"
+            f"Sana: {sana}            Imzo: {'Raqobat qo‘mitasida OneID orqali tasdiqlangan' if anonim else 'OneID orqali tasdiqlangan' if user else '________'}\n"
             f"(Donishmand AI yordamida tayyorlandi — tavsiyaviy namuna)")
 
 

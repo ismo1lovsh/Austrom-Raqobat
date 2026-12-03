@@ -27,6 +27,7 @@
  <div class="wrap"><div id="list"></div><div id="det"></div></div>
 </div>
 <div id="toast"></div>
+<script src="varaqa.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -68,7 +69,8 @@ function det(){
    <p style="margin-top:10px">${esc(c.text)}</p>
    <div class="row" style="margin-top:10px;flex-wrap:wrap">${(c.ai?.yo_nalish||[]).map(y=>`<span class="tag t-blu">${esc(y.qisqa)} · ${esc(y.sabab)}</span>`).join("")}<span class="tag ${SEV[c.jiddiylik]}">Jiddiylik: ${c.jiddiylik}</span></div>
    ${(c.files||[]).length?`<div class="row" style="margin-top:10px">${c.files.map(f=>/\.(jpg|jpeg|png|webp)$/i.test(f)?`<a href="/api/uploads/${f}" target="_blank"><img src="/api/uploads/${f}" style="width:80px;height:80px;border-radius:12px;object-fit:cover"></a>`:`<a class="tag t-gr" href="/api/uploads/${f}" target="_blank">PDF</a>`).join("")}</div>`:""}
-   <div class="sm mut" style="margin-top:10px">Kelgan: ${fmt(c.created)} · Iste'molchi shaxsi qo'mita orqali himoyalangan</div></div>
+   <div class="sm mut" style="margin-top:10px">Kelgan: ${fmt(c.created)} · <b>Murojaatchi: anonim</b> — shaxsi faqat Raqobat qo'mitasiga ma'lum</div></div>
+   <details class="card right" style="margin-top:12px"><summary>Murojaat varaqasi (anonim)</summary><div style="margin-top:10px;overflow-x:auto">${Varaqa.html(c,{anonim:true})}</div></details>
    ${c.talabnoma?`<details class="card right" style="margin-top:12px"><summary>Iste'molchi talabnomasi</summary><p style="white-space:pre-wrap;font-size:13.5px">${esc(c.talabnoma)}</p></details>`:""}
    <div class="card" style="margin-top:12px">${c.biz_reply?`<span class="tag t-em">Sizning javobingiz</span><p style="margin-top:8px">${esc(c.biz_reply)}</p>`:`
     <div class="stl">Javob</div>
