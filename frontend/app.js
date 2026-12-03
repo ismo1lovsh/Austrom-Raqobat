@@ -81,7 +81,7 @@ function shell() {
 }
 async function route() {
   if (location.hash.startsWith("#oneid=")) { USER_ID = location.hash.slice(7); localStorage.setItem("uid", USER_ID); location.hash = "#profile"; return; }
-  shell(); stopSpeak();
+  shell(); stopSpeak(); window.Varaqa && Varaqa.close();
   const h = location.hash || "#home";
   if (h.startsWith("#new")) return wizard();
   if (h.startsWith("#my")) return myList();
@@ -568,8 +568,7 @@ async function detail(id) {
       <div class="row" style="margin-top:10px;flex-wrap:wrap">${(c.organlar || []).map(o => `<span class="tag ${ORG_TAG[o]}">${orgShort(o)}</span>`).join("")}<span class="tag ${SEV_TAG[c.jiddiylik]}">${t("sev_" + c.jiddiylik)}</span></div>
       ${c.business ? `<div class="sm mut" style="margin-top:8px">${ic("store", 14)} ${esc(c.business.nom)} · ${esc(tx(c.business.tuman))}</div>` : ""}
       ${c.korib_muddati ? `<div class="sm mut" style="margin-top:4px">${t("deadline28")}: ${fmt(c.korib_muddati)}</div>` : ""}</div>
-    <div class="stl" style="margin-top:16px;display:flex;justify-content:space-between;align-items:center">Murojaat varaqasi <button class="tag t-gr" id="vqp">🖨 PDF / chop etish</button></div>
-    <div class="card" style="padding:0;overflow-x:auto">${window.Varaqa ? Varaqa.html(c) : ""}</div>
+    <div class="card" style="margin-top:12px;border:2px solid var(--em)">${window.Varaqa ? Varaqa.card(c) : ""}</div>
     ${(c.dalillar || []).length ? `<div class="stl" style="margin-top:16px">${t("evidence")}</div><div class="card">${c.dalillar.map(d => `<div class="ev" style="margin-top:0;align-items:center">${/\.(jpg|jpeg|png|webp)$/i.test(d.fayl) ? `<img src="/api/uploads/${d.fayl}">` : `<a class="tag t-gr" href="/api/uploads/${d.fayl}" target="_blank">PDF</a>`}<div class="sm"><b>${esc(d.nom || d.fayl)}</b><br><span class="mut">🔒 SHA-256 ${esc((d.sha256 || "").slice(0, 16))}… · ${d.vaqt ? fmt(d.vaqt) : ""}</span></div></div>`).join("")}</div>` : ""}
     ${c.biz_reply ? `<div class="card" style="margin-top:12px;border:2px solid var(--em)"><span class="tag t-em">${t("biz_answer")}</span><div style="margin-top:8px">${esc(c.biz_reply)}</div></div>` : ""}
     ${canRate ? `<div class="card" style="margin-top:12px;border:2px solid var(--sf)"><div class="stl">${t("rate_t")}</div><p class="sm mut" style="margin-top:6px">${t("rate_note")}</p>
@@ -581,7 +580,7 @@ async function detail(id) {
       ${order.slice(order.indexOf(c.status) + 1).map(s => `<div class="s" style="opacity:.4"><div class="d"><b style="background:#D6CDBB">·</b><i></i></div><div class="x"><b>${t("st_" + s)}</b></div></div>`).join("")}</div>
     ${c.murojaat ? `<details class="card right"><summary>${ic("doc", 18)} ${t("gov_claim")}</summary><p style="white-space:pre-wrap;font-size:13.5px">${esc(c.murojaat)}</p></details>` : ""}
     ${c.talabnoma ? `<details class="card right"><summary>${ic("doc", 18)} ${t("claim")}</summary><p style="white-space:pre-wrap;font-size:13.5px">${esc(c.talabnoma)}</p></details>` : ""}`;
-  $("#vqp") && ($("#vqp").onclick = () => Varaqa.print(c));
+  window.Varaqa && Varaqa.bind($("#view"), c);
   if (canRate) {
     let v = 0;
     document.querySelectorAll("#stars button").forEach(b => b.onclick = () => { v = +b.dataset.s; document.querySelectorAll("#stars button").forEach(x => x.style.color = +x.dataset.s <= v ? "#E39B2D" : "#D6CDBB"); $("#rs").disabled = false; });

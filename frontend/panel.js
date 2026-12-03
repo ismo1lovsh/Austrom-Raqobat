@@ -64,8 +64,8 @@ function drawer(id, c) {
   const a = c.ai || {};
   const pr = (a.ehtimollar?.organ || []).map(([o, p]) => `<div class="hbar"><span><span class="tag ${ORG[o][1]}">${ORG[o][0]}</span></span><div class="bar"><i style="width:${p * 100}%;background:${ORG[o][2]}"></i></div><b>${Math.round(p * 100)}%</b></div>`).join("");
   $("#drawer").innerHTML = `<div class="row" style="justify-content:space-between"><div class="h2">№ ${c.code}</div><button class="tag t-gr" id="cls">Yopish ✕</button></div>
-   <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="tag t-blu" id="vqp" style="padding:8px 12px">🖨 Varaqani chop etish / PDF</button></div>
-   <div style="margin-top:8px;overflow-x:auto">${Varaqa.html(c)}</div>
+   <div class="card" style="margin-top:12px;border:2px solid var(--em)">${Varaqa.card(c)}</div>
+   <p style="margin-top:12px">${esc(c.text)}</p>
    <div class="row" style="margin-top:10px;flex-wrap:wrap"><span class="tag t-gr">${esc(TAX.turlar[c.tur])}</span><span class="tag ${SEV[c.jiddiylik]}">${c.jiddiylik}</span><span class="tag t-gr">${esc(c.business?.nom || "")}</span></div>
    ${(c.files || []).length ? `<div class="row" style="margin-top:10px">${c.files.map(f => `<a href="/api/uploads/${f}" target="_blank" class="tag t-blu">Dalil</a>`).join("")}</div>` : ""}
    <div class="card" style="margin-top:14px;border:2px solid var(--sf)"><span class="tag t-sf">AI TAVSIYASI</span>
@@ -90,7 +90,7 @@ function drawer(id, c) {
   document.querySelectorAll(".og").forEach(b => b.onclick = () => { organ = b.dataset.o; document.querySelectorAll(".og").forEach(x => x.className = `tag ${x.dataset.o === organ ? ORG[organ][1] : "t-gr"} og`); });
   const send = async yopish => { await fetch(`/api/panel/decision/${id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ organ, yopish, izoh: $("#izoh").value }) }); toast("Qaror saqlandi"); $("#drawer").classList.remove("on"); rows(); };
   $("#ok").onclick = () => send(false); $("#close").onclick = () => send(true); $("#cls").onclick = () => $("#drawer").classList.remove("on");
-  $("#vqp").onclick = () => Varaqa.print(c);
+  Varaqa.bind($("#drawer"), c);
 }
 
 let LMAP = null;

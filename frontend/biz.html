@@ -70,13 +70,14 @@ function det(){
    <div class="row" style="margin-top:10px;flex-wrap:wrap">${(c.ai?.yo_nalish||[]).map(y=>`<span class="tag t-blu">${esc(y.qisqa)} · ${esc(y.sabab)}</span>`).join("")}<span class="tag ${SEV[c.jiddiylik]}">Jiddiylik: ${c.jiddiylik}</span></div>
    ${(c.files||[]).length?`<div class="row" style="margin-top:10px">${c.files.map(f=>/\.(jpg|jpeg|png|webp)$/i.test(f)?`<a href="/api/uploads/${f}" target="_blank"><img src="/api/uploads/${f}" style="width:80px;height:80px;border-radius:12px;object-fit:cover"></a>`:`<a class="tag t-gr" href="/api/uploads/${f}" target="_blank">PDF</a>`).join("")}</div>`:""}
    <div class="sm mut" style="margin-top:10px">Kelgan: ${fmt(c.created)} · <b>Murojaatchi: anonim</b> — shaxsi faqat Raqobat qo'mitasiga ma'lum</div></div>
-   <details class="card right" style="margin-top:12px"><summary>Murojaat varaqasi (anonim)</summary><div style="margin-top:10px;overflow-x:auto">${Varaqa.html(c,{anonim:true})}</div></details>
+   <div class="card" style="margin-top:12px;border:2px solid var(--em)">${Varaqa.card(c,{anonim:true})}</div>
    ${c.talabnoma?`<details class="card right" style="margin-top:12px"><summary>Iste'molchi talabnomasi</summary><p style="white-space:pre-wrap;font-size:13.5px">${esc(c.talabnoma)}</p></details>`:""}
    <div class="card" style="margin-top:12px">${c.biz_reply?`<span class="tag t-em">Sizning javobingiz</span><p style="margin-top:8px">${esc(c.biz_reply)}</p>`:`
     <div class="stl">Javob</div>
     <div class="quick">${["Mahsulot sotuvdan olindi, xaridorga pul qaytarildi.","Chek berildi, kassa xodimi bilan tushuntirish ishi olib borildi.","Tovar almashtirib berildi.","Kafolat bo'yicha bepul ta'mirlanadi."].map(q=>`<button class="tag t-gr qb">${q}</button>`).join("")}</div>
     <textarea id="rep" rows="4" style="margin-top:10px" placeholder="Ko'rilgan chora va xaridorga javob…"></textarea>
     <button class="btn" id="sendr" style="margin-top:10px;background:var(--blu)">Javob yuborish</button>`}</div>`;
+  Varaqa.bind($("#det"),c,{anonim:true});
   document.querySelectorAll(".qb").forEach(b=>b.onclick=()=>$("#rep").value=b.textContent);
   const s=$("#sendr");if(s)s.onclick=async()=>{const v=$("#rep").value.trim();if(!v)return toast("Javob yozing");
     const r=await fetch(`/api/biz/${BID}/reply/${c.id}`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:v})});

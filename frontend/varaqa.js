@@ -21,7 +21,13 @@
 .vq-logo .t small{display:block;font:600 13px/1.4 Arial,sans-serif;letter-spacing:.12em;color:#5b66b8;margin-top:4px}
 .vq-sha{font-family:monospace;font-size:12px;color:#6b7280;word-break:break-all}
 .vq.m{font-size:14px}.vq.m .k2{display:block;font-size:12.5px;color:#6b7280;margin-bottom:3px}
-.vq.m .vq-logo .c{width:52px;height:52px}.vq.m .vq-logo .t{font-size:20px}`;
+.vq.m .vq-logo .c{width:52px;height:52px}.vq.m .vq-logo .t{font-size:20px}
+.vq-ov{position:fixed;inset:0;z-index:9999;background:rgba(20,26,23,.72);display:flex;flex-direction:column;align-items:center;overflow:auto;-webkit-overflow-scrolling:touch}
+.vq-bar{position:sticky;top:0;z-index:2;width:100%;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px;background:#14241D;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.vq-bar button{border:0;border-radius:12px;padding:11px 16px;font:600 14.5px 'DM Sans',Arial,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.vq-bar .pdf{background:#E39B2D;color:#1d1a14}.vq-bar .pr{background:#FBF7EF;color:#14241D}.vq-bar .x{background:transparent;color:#FBF7EF;border:1.5px solid rgba(251,247,239,.4)}
+.vq-page{background:#fff;margin:18px 12px 40px;padding:22px;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.35);width:min(820px,calc(100% - 24px));box-sizing:border-box}
+.vq-page .wm{margin-top:12px;font:12px Arial,sans-serif;color:#8a909a;text-align:right}`;
   if (!document.getElementById("vq-css")) { const st = document.createElement("style"); st.id = "vq-css"; st.textContent = CSS; document.head.appendChild(st); }
 
   function html(c, opt = {}) {
@@ -73,5 +79,62 @@
     w.document.close();
   }
 
-  window.Varaqa = { html, print };
+  // ---- to'liq ekranda ko'rish: avval murojaat aniq ko'rinadi, keyin PDF yuklab olish / chop etish
+  let H2P = null;
+  const loadPdfLib = () => H2P || (H2P = new Promise((ok, no) => {
+    if (window.html2pdf) return ok(window.html2pdf);
+    const sc = document.createElement("script"); sc.src = "/vendor/html2pdf.bundle.min.js";
+    sc.onload = () => ok(window.html2pdf); sc.onerror = () => { H2P = null; no(new Error("PDF kutubxonasi yuklanmadi")); };
+    document.head.appendChild(sc);
+  }));
+  const sana = () => { const d = new Date(); return `${p2(d.getDate())}.${p2(d.getMonth() + 1)}.${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+  const fname = c => "Murojaat_" + String(c.code || c.id).replace(/[^0-9A-Za-z-]+/g, "_") + ".pdf";
+
+  async function pdf(c, opt = {}, btn) {
+    const old = btn && btn.innerHTML;
+    if (btn) { btn.disabled = true; btn.textContent = "PDF tayyorlanmoqda…"; }
+    try {
+      const lib = await loadPdfLib();
+      // PDF har doim to'liq (3 ustunli) shaklda, A4 kengligida chiziladi
+      // tashqi qobiq ekrandan tashqarida; html2pdf ga ichki (joylashuvsiz) element beriladi
+      const box = document.createElement("div");
+      box.style.cssText = "position:absolute;left:-10000px;top:0;width:700px";
+      const inner = document.createElement("div");
+      inner.style.cssText = "width:700px;background:#fff;box-sizing:border-box";
+      inner.innerHTML = html(c, { ...opt, mobil: false }) + `<div style="margin-top:10px;font:11px Arial,sans-serif;color:#8a909a;text-align:right">Donishmand AI · yuklab olingan: ${sana()}</div>`;
+      box.appendChild(inner); document.body.appendChild(box);
+      await Promise.all([...box.querySelectorAll("img")].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
+      await lib().set({ margin: [10, 10, 12, 10], filename: fname(c), image: { type: "jpeg", quality: 0.97 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", width: 700, windowWidth: 700, scrollX: 0, scrollY: 0 }, jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        pagebreak: { mode: ["css", "legacy"], avoid: "tr" } }).from(inner).save();
+      box.remove();
+    } catch (err) { alert("PDF yaratilmadi: " + err.message + ". «Chop etish» → «PDF sifatida saqlash» ni tanlang."); }
+    if (btn) { btn.disabled = false; btn.innerHTML = old; }
+  }
+
+  function open(c, opt = {}) {
+    close();
+    const ov = document.createElement("div"); ov.className = "vq-ov"; ov.id = "vq-ov";
+    ov.innerHTML = `<div class="vq-bar"><button class="pdf">⬇ PDF yuklab olish</button><button class="pr">🖨 Chop etish</button><button class="x">✕ Yopish</button></div>
+      <div class="vq-page">${html(c, opt)}<div class="wm">Donishmand AI · № ${e(c.code)}</div></div>`;
+    document.body.appendChild(ov); document.body.style.overflow = "hidden";
+    ov.querySelector(".pdf").onclick = ev => pdf(c, opt, ev.currentTarget);
+    ov.querySelector(".pr").onclick = () => print(c, opt);
+    ov.querySelector(".x").onclick = close;
+    ov.onclick = ev => { if (ev.target === ov) close(); };
+    history.pushState && history.pushState({ vq: 1 }, "");
+  }
+  function close() { const o = document.getElementById("vq-ov"); if (o) { o.remove(); document.body.style.overflow = ""; } }
+  window.addEventListener("popstate", close);
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape") close(); });
+
+  // kichik karta: raqam + "Murojaatni ko'rish" tugmasi
+  function card(c, opt = {}) {
+    return `<div class="vq-card" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+      <div><div style="font:700 15px 'DM Sans',Arial,sans-serif">📄 Murojaat varaqasi</div><div style="font-size:13px;color:#6b7280;margin-top:2px">№ ${e(c.code)}${opt.anonim ? " · anonim" : ""} · qo'mitaga keladigan rasmiy shaklda</div></div>
+      <button class="vq-open" style="border:0;border-radius:12px;padding:11px 16px;background:#0B6E4F;color:#fff;font:600 14.5px 'DM Sans',Arial,sans-serif;cursor:pointer">Murojaatni ko'rish</button></div>`;
+  }
+  function bind(root, c, opt = {}) { (root || document).querySelectorAll(".vq-open").forEach(b => b.onclick = () => open(c, opt)); }
+
+  window.Varaqa = { html, print, pdf, open, close, card, bind };
 })();
