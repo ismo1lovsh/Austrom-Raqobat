@@ -1,232 +1,229 @@
 {
- "eslatma": "Umumiy tavsif. Rasmiy qonun matni (modda raqamlari bilan) jamoa tomonidan qo'shiladi.",
- "manba": "O'zbekiston Respublikasining \"Iste'molchilarning huquqlarini himoya qilish to'g'risida\"gi Qonuni",
+ "eslatma": "Har bir huquq va majburiyat ostida sharh — oddiy tilda tushuntirish. Rasmiy matn lex.uz’da. Iste’molchi ko‘proq himoyalanuvchi taraf bo‘lgani uchun uning majburiyatlari bitta moddada emas, bir nechta normalarda belgilangan.",
+ "manba": "Asos: “Iste’molchilarning huquqlarini himoya qilish to‘g‘risida”gi Qonun (4-modda va keyingilari) va O‘zbekiston Respublikasi Fuqarolik kodeksi",
  "huquqlar": [
   {
    "id": "h1",
+   "manba": "“Iste’molchilarning huquqlarini himoya qilish to‘g‘risida”gi Qonun, 4 va 6-moddalar",
    "uz": [
-    "Sifatli va xavfsiz tovar",
-    "Iste'molchi sifatli, hayot va sog'liq uchun xavfsiz tovar (ish, xizmat) olish huquqiga ega."
+    "Tovar (ish, xizmat) haqida to‘g‘ri va to‘liq ma’lumot olish huquqi",
+    "Sotuvchi yoki ishlab chiqaruvchi mahsulotning tarkibi, yaroqlilik muddati, narxi, kafolat muddati, ishlab chiqarilgan joyi va xavfsiz foydalanish qoidalari haqida o‘zbek tilida (zarurat bo‘lsa boshqa tillarda ham) aniq ma’lumot berishi shart. Yolg‘on yoki chalg‘ituvchi reklama berish taqiqlanadi."
    ],
    "ru": [
-    "Качественный и безопасный товар",
-    "Потребитель имеет право на качественный и безопасный для жизни и здоровья товар (работу, услугу)."
+    "Право на достоверную и полную информацию о товаре (работе, услуге)",
+    "Продавец или изготовитель обязан дать точную информацию на узбекском языке (при необходимости и на других языках) о составе, сроке годности, цене, гарантийном сроке, месте производства и правилах безопасного использования товара. Ложная или вводящая в заблуждение реклама запрещена."
    ],
    "en": [
-    "Quality and safe goods",
-    "Consumers have the right to goods (work, services) of proper quality that are safe for life and health."
+    "Right to accurate and complete information about goods (work, services)",
+    "The seller or manufacturer must give clear information in Uzbek (and other languages if needed) about the product's ingredients, expiry date, price, warranty period, place of manufacture and safe-use rules. False or misleading advertising is prohibited."
    ],
-   "kalit": "sifat xavfsiz sog'liq"
+   "kalit": "ma'lumot yorliq tarkib muddat narx kafolat reklama"
   },
   {
    "id": "h2",
+   "manba": "“Iste’molchilarning huquqlarini himoya qilish to‘g‘risida”gi Qonun, 4 va 7-moddalar",
    "uz": [
-    "To'liq va to'g'ri ma'lumot",
-    "Tovarning narxi, tarkibi, ishlab chiqaruvchisi, yaroqlilik muddati va foydalanish qoidalari haqida to'g'ri ma'lumot olish huquqi."
+    "Tovarni erkin tanlash va sifatli bo‘lishini talab qilish huquqi",
+    "Hech kim iste’molchini o‘zi xohlamagan qo‘shimcha mahsulotni sotib olishga (masalan, \"buni olsangiz, narigisini ham qo‘shib olasiz\" deyishga) majbur qila olmaydi. Sotib olingan mahsulot davlat standartlari va shartnoma shartlariga javob berishi kerak."
    ],
    "ru": [
-    "Полная и достоверная информация",
-    "Право на достоверную информацию о цене, составе, изготовителе, сроке годности и правилах использования товара."
+    "Право на свободный выбор товара и его надлежащее качество",
+    "Никто не может заставить потребителя купить ненужный ему дополнительный товар (например, «возьмёте это — берите и то»). Купленный товар должен соответствовать государственным стандартам и условиям договора."
    ],
    "en": [
-    "Full and accurate information",
-    "The right to accurate information about price, ingredients, manufacturer, expiry date and how to use the product."
+    "Right to freely choose goods and demand proper quality",
+    "No one may force a consumer to buy an extra product they do not want (e.g. \"if you take this, you must take that too\"). The purchased product must meet state standards and the terms of the contract."
    ],
-   "kalit": "ma'lumot yorliq muddat ishlab chiqaruvchi"
+   "kalit": "erkin tanlash majburlash qo'shimcha sifat standart"
   },
   {
    "id": "h3",
+   "manba": "“Iste’molchilarning huquqlarini himoya qilish to‘g‘risida”gi Qonun, 4 va 12-moddalar",
    "uz": [
-    "Chek olish",
-    "Har bir xarid uchun to'lovni tasdiqlovchi hujjat — chek olish huquqi. Chek keyinchalik talab qo'yishda asosiy dalil bo'ladi."
+    "Tovar (ish, xizmat)ning xavfsiz bo‘lishi huquqi",
+    "Sotilayotgan mahsulot yoki ko‘rsatilayotgan xizmat iste’molchining hayoti, sog‘lig‘i, mol-mulki va atrof-muhit uchun zararli bo‘lmasligi lozim. Agar mahsulot xavfli deb topilsa, ishlab chiqaruvchi uni zudlik bilan savdodan qaytarib olishi kerak."
    ],
    "ru": [
-    "Получение чека",
-    "Право получить чек — документ, подтверждающий оплату. Чек — главное доказательство при предъявлении требований."
+    "Право на безопасность товара (работы, услуги)",
+    "Товар или услуга не должны вредить жизни, здоровью, имуществу потребителя и окружающей среде. Если товар признан опасным, изготовитель обязан немедленно отозвать его из продажи."
    ],
    "en": [
-    "Receipt",
-    "The right to a receipt confirming payment. It is the main evidence when you make a claim."
+    "Right to safe goods (work, services)",
+    "Products and services must not harm the consumer's life, health, property or the environment. If a product is found dangerous, the manufacturer must withdraw it from sale immediately."
    ],
-   "kalit": "chek kassa fiskal to'lov"
+   "kalit": "xavfsiz sog'liq zararli sanitariya"
   },
   {
    "id": "h4",
+   "manba": "“Iste’molchilarning huquqlarini himoya qilish to‘g‘risida”gi Qonun, 4 va 20-moddalar",
    "uz": [
-    "Nuqsonli tovar bo'yicha talablar",
-    "Nuqsonli tovar uchun almashtirish, narxni kamaytirish, nuqsonni bepul bartaraf etish yoki pulni qaytarishni talab qilish mumkin."
+    "Hayoti, sog‘lig‘i va mol-mulkiga yetkazilgan zarar to‘liq qoplanishi huquqi",
+    "Sifatsiz mahsulot (masalan, muddati o‘tgan oziq-ovqat yoki nosoz texnika) tufayli iste’molchiga moddiy yoki ma’naviy zarar yetsa, sotuvchi yoki ishlab chiqaruvchi bu zararni shartnoma tuzilgan-tuzilmaganidan qat’i nazar to‘liq qoplab berishi shart."
    ],
    "ru": [
-    "Требования по товару с недостатками",
-    "За товар с недостатками можно требовать замену, снижение цены, бесплатное устранение недостатка или возврат денег."
+    "Право на полное возмещение вреда жизни, здоровью и имуществу",
+    "Если из-за некачественного товара (например, просроченных продуктов или неисправной техники) потребителю причинён материальный или моральный вред, продавец или изготовитель обязан полностью его возместить — независимо от того, был ли заключён договор."
    ],
    "en": [
-    "Claims for defective goods",
-    "For defective goods you may demand a replacement, a price reduction, free repair or a refund."
+    "Right to full compensation for harm to life, health and property",
+    "If a poor-quality product (e.g. expired food or faulty appliances) causes material or moral harm, the seller or manufacturer must compensate it in full, whether or not a contract was signed."
    ],
-   "kalit": "nuqson qaytarish almashtirish pul sifatsiz buzildi"
+   "kalit": "zarar qoplash zahar ma'naviy moddiy kompensatsiya"
   },
   {
    "id": "h5",
+   "manba": "“Iste’molchilarning huquqlarini himoya qilish to‘g‘risida”gi Qonun, 13–17-moddalar",
    "uz": [
-    "Kafolat",
-    "Kafolat muddatida aniqlangan nuqson sotuvchi yoki ishlab chiqaruvchi hisobidan bartaraf etiladi (kafolat shartlariga ko'ra)."
+    "Nuqsonli tovarni almashtirish yoki qaytarish huquqi",
+    "Agar xarid qilingan tovarda nuqson aniqlansa, iste’molchi uni xuddi shunday markali sifatli tovarga almashtirish, boshqa markadagi tovarga almashtirib narx farqini qayta hisob-kitob qilish, nuqsonni bepul bartaraf ettirish yoki pulini to‘liq qaytarib olish huquqiga ega."
    ],
    "ru": [
-    "Гарантия",
-    "Недостаток, выявленный в гарантийный срок, устраняется за счёт продавца или изготовителя (по условиям гарантии)."
+    "Право на замену или возврат товара с недостатками",
+    "При обнаружении недостатка потребитель вправе потребовать замену на такой же качественный товар той же марки, замену на товар другой марки с перерасчётом цены, бесплатное устранение недостатка или полный возврат денег."
    ],
    "en": [
-    "Warranty",
-    "A defect found during the warranty period is fixed at the seller's or manufacturer's expense (under warranty terms)."
+    "Right to replace or return defective goods",
+    "If a purchased item turns out to be defective, the consumer may demand a replacement of the same brand, a replacement of another brand with the price difference recalculated, free repair, or a full refund."
    ],
-   "kalit": "kafolat ta'mir servis talon"
+   "kalit": "nuqson buzildi almashtirish qaytarish pul ta'mir kafolat"
   },
   {
    "id": "h6",
+   "manba": "“Iste’molchilarning huquqlarini himoya qilish to‘g‘risida”gi Qonun, 18-modda",
    "uz": [
-    "Halol reklama",
-    "Iste'molchini chalg'itadigan reklama taqiqlanadi. Reklamadagi va'da (chegirma, kafolat) haqiqatga mos bo'lishi kerak."
+    "Maqbul sifatli nooziq-ovqat tovarini almashtirib olish huquqi",
+    "Mahsulot sifatli bo‘lsa-da, hajmi, shakli, rangi yoki o‘lchami to‘g‘ri kelmasa, iste’molchi xarid qilingan kundan boshlab 10 kun ichida (agar tovardan foydalanilmagan, qadog‘i va cheki saqlangan bo‘lsa) uni boshqasiga almashtirib olishi mumkin. Hukumat qarori bilan tasdiqlangan qaytarilmaydigan tovarlar ro‘yxati bundan mustasno."
    ],
    "ru": [
-    "Честная реклама",
-    "Реклама, вводящая потребителя в заблуждение, запрещена. Обещания (скидки, гарантия) должны соответствовать действительности."
+    "Право на обмен качественного непродовольственного товара",
+    "Если товар качественный, но не подошёл по размеру, форме, цвету или габаритам, потребитель может обменять его в течение 10 дней со дня покупки (если товар не использовался, сохранены упаковка и чек). Исключение — перечень невозвратных товаров, утверждённый постановлением Правительства."
    ],
    "en": [
-    "Honest advertising",
-    "Misleading advertising is prohibited. Promises in ads (discounts, guarantees) must be true."
+    "Right to exchange non-food goods of proper quality",
+    "If a good-quality item does not fit in size, shape, colour or dimensions, the consumer may exchange it within 10 days of purchase (if unused, with packaging and receipt kept). Goods on the government's non-returnable list are excluded."
    ],
-   "kalit": "reklama chegirma aksiya"
+   "kalit": "almashtirish 10 kun o'lcham rang kiyim qadoq chek"
   },
   {
    "id": "h7",
+   "manba": "“Iste’molchilarning huquqlarini himoya qilish to‘g‘risida”gi Qonun, 4 va 29-moddalar",
    "uz": [
-    "Ko'rsatilgan narxda xarid",
-    "Narx yorlig'i tovar yonida aniq ko'rsatilishi va kassada shu narx olinishi kerak."
+    "Sudga va vakolatli organlarga murojaat qilish huquqi",
+    "Sotuvchi iste’molchining qonuniy talabini rad etsa, iste’molchi Raqobatni rivojlantirish va iste’molchilar huquqlarini himoya qilish qo‘mitasiga, Iste’molchilar huquqlarini himoya qilish jamiyatlari federatsiyasiga yoki to‘g‘ridan-to‘g‘ri sudga murojaat qilishi mumkin. Sudga murojaat qilganda iste’molchi davlat bojidan ozod etiladi."
    ],
    "ru": [
-    "Покупка по указанной цене",
-    "Ценник должен быть рядом с товаром, и на кассе должна взиматься указанная цена."
+    "Право обращаться в суд и уполномоченные органы",
+    "Если продавец отказывает в законном требовании, потребитель может обратиться в Комитет по развитию конкуренции и защите прав потребителей, в Федерацию обществ защиты прав потребителей или сразу в суд. При обращении в суд потребитель освобождается от госпошлины."
    ],
    "en": [
-    "Pay the displayed price",
-    "The price tag must be shown next to the product and the same price charged at checkout."
+    "Right to go to court and competent authorities",
+    "If the seller refuses a lawful demand, the consumer may apply to the Committee for Competition Development and Consumer Protection, the Federation of Consumer Rights Protection Societies, or directly to court. Consumers are exempt from state duty when going to court."
    ],
-   "kalit": "narx yorliq kassa"
+   "kalit": "sud qo'mita murojaat shikoyat davlat boji federatsiya"
   },
   {
    "id": "h8",
+   "manba": "“Iste’molchilarning huquqlarini himoya qilish to‘g‘risida”gi Qonun, 4 va 30-moddalar",
    "uz": [
-    "Muddati o'tgan tovar sotilmaydi",
-    "Yaroqlilik muddati o'tgan tovarni sotish taqiqlanadi. Bunday holatda sanitariya nazorati organiga murojaat qilish mumkin."
+    "Iste’molchilarning jamoat birlashmalarini tuzish huquqi",
+    "Fuqarolar o‘z huquq va manfaatlarini birgalikda himoya qilish maqsadida ixtiyoriy ravishda jamoat birlashmalari va uyushmalariga birlashishlari mumkin."
    ],
    "ru": [
-    "Просроченный товар не продаётся",
-    "Продажа товара с истёкшим сроком годности запрещена. Можно обратиться в санитарно-эпидемиологический надзор."
+    "Право создавать общественные объединения потребителей",
+    "Граждане могут добровольно объединяться в общественные объединения и ассоциации для совместной защиты своих прав и интересов."
    ],
    "en": [
-    "No expired goods",
-    "Selling goods past their expiry date is prohibited. You can report it to the sanitary-epidemiological authority."
+    "Right to form consumer associations",
+    "Citizens may voluntarily join public associations and unions to protect their rights and interests together."
    ],
-   "kalit": "muddati o'tgan yaroqlilik ses"
-  },
-  {
-   "id": "h9",
-   "uz": [
-    "Onlayn xarid",
-    "Masofaviy savdoda sotuvchi to'g'risida, tovar va yetkazib berish shartlari haqida ma'lumot olish va to'langan pulni qaytarib olish huquqi."
-   ],
-   "ru": [
-    "Онлайн-покупки",
-    "При дистанционной торговле — право на информацию о продавце, товаре и доставке, а также на возврат уплаченных денег."
-   ],
-   "en": [
-    "Online shopping",
-    "In distance selling — the right to information about the seller, product and delivery, and to get paid money back."
-   ],
-   "kalit": "onlayn buyurtma yetkazib berish sayt"
-  },
-  {
-   "id": "h10",
-   "uz": [
-    "Murojaat va zararni qoplash",
-    "Huquq buzilganda vakolatli organga yoki sudga murojaat qilish, ko'rilgan zararni qoplashni talab qilish huquqi."
-   ],
-   "ru": [
-    "Обращение и возмещение вреда",
-    "При нарушении прав — право обратиться в уполномоченный орган или суд и требовать возмещения ущерба."
-   ],
-   "en": [
-    "Complaints and compensation",
-    "When rights are violated — the right to apply to the authorities or court and claim compensation."
-   ],
-   "kalit": "murojaat sud zarar qo'mita"
+   "kalit": "birlashma jamiyat uyushma"
   }
  ],
  "majburiyatlar": [
   {
    "id": "m1",
+   "manba": "O‘zbekiston Respublikasi Fuqarolik kodeksi, 418-modda",
    "uz": [
-    "Chek va kafolat talonini saqlash",
-    "Talab qo'yish uchun chek, kafolat taloni va qadoqni saqlab qo'ying."
+    "Tovar (ish, xizmat) haqini o‘z vaqtida va to‘liq to‘lash majburiyati",
+    "Iste’molchi shartnoma yoki savdo qoidalarida belgilangan narxni vaqtida to‘lashi shart. Muddatli to‘lov (rassrochka) yoki kredit asosida olingan mahsulotlar uchun to‘lov grafigiga qat’iy rioya qilishi kerak."
    ],
    "ru": [
-    "Сохранять чек и гарантийный талон",
-    "Для предъявления требований сохраняйте чек, гарантийный талон и упаковку."
+    "Обязанность своевременно и полностью оплатить товар (работу, услугу)",
+    "Потребитель должен вовремя оплатить цену, установленную договором или правилами торговли. По товарам в рассрочку или в кредит нужно строго соблюдать график платежей."
    ],
    "en": [
-    "Keep the receipt and warranty card",
-    "Keep the receipt, warranty card and packaging to be able to make a claim."
+    "Duty to pay for goods (work, services) on time and in full",
+    "The consumer must pay the price set by the contract or trade rules on time. For goods bought in instalments or on credit, the payment schedule must be strictly followed."
    ],
-   "kalit": "chek kafolat saqlash"
+   "kalit": "to'lov narx rassrochka kredit grafik"
   },
   {
    "id": "m2",
+   "manba": "“Iste’molchilarning huquqlarini himoya qilish to‘g‘risida”gi Qonun, 12-modda",
    "uz": [
-    "Yo'riqnomaga rioya qilish",
-    "Tovardan ishlab chiqaruvchi yo'riqnomasiga muvofiq foydalaning."
+    "Tovardan foydalanish va saqlash qoidalariga rioya qilish majburiyati",
+    "Ishlab chiqaruvchi yo‘riqnomada ko‘rsatgan ekspluatatsiya, tashish va saqlash qoidalariga amal qilish lozim. Agar mahsulot iste’molchining o‘zi tomonidan noto‘g‘ri ishlatilishi (masalan, suvga tushirib yuborish, noto‘g‘ri kuchlanishga ulash) oqibatida buzilsa, sotuvchi javobgarlikdan ozod bo‘ladi."
    ],
    "ru": [
-    "Соблюдать инструкцию",
-    "Используйте товар в соответствии с инструкцией изготовителя."
+    "Обязанность соблюдать правила использования и хранения товара",
+    "Нужно соблюдать правила эксплуатации, перевозки и хранения из инструкции изготовителя. Если товар сломался из-за неправильного использования самим потребителем (например, уронил в воду, подключил к неверному напряжению), продавец освобождается от ответственности."
    ],
    "en": [
-    "Follow the instructions",
-    "Use the product according to the manufacturer's instructions."
+    "Duty to follow the rules for using and storing goods",
+    "Follow the manufacturer's instructions for use, transport and storage. If the product breaks because the consumer misused it (e.g. dropped it in water, plugged it into the wrong voltage), the seller is not liable."
    ],
-   "kalit": "yo'riqnoma foydalanish"
+   "kalit": "yo'riqnoma foydalanish saqlash noto'g'ri ishlatish"
   },
   {
    "id": "m3",
+   "manba": "“Iste’molchilarning huquqlarini himoya qilish to‘g‘risida”gi Qonun, 13 va 18-moddalar",
    "uz": [
-    "O'z vaqtida murojaat qilish",
-    "Nuqsonni aniqlaganingizda sotuvchiga kechiktirmasdan, iloji bo'lsa yozma talabnoma bilan murojaat qiling."
+    "Xaridni tasdiqlovchi hujjatni (chek, kvitansiya) saqlash",
+    "Bu bevosita jazoga tortiladigan majburiyat bo‘lmasa-da, huquqiy zaruratdir. Tovarni qaytarish yoki almashtirishda kassa yoki tovar chekini (yoki elektron to‘lov chekini) taqdim etish talab etiladi."
    ],
    "ru": [
-    "Обращаться своевременно",
-    "Обнаружив недостаток, обращайтесь к продавцу без промедления, по возможности письменной претензией."
+    "Хранить документ о покупке (чек, квитанцию)",
+    "Это не обязанность под угрозой наказания, но юридическая необходимость: при возврате или обмене товара требуется кассовый или товарный чек (или электронный чек оплаты)."
    ],
    "en": [
-    "Act in time",
-    "When you find a defect, contact the seller without delay, preferably with a written claim."
+    "Keep proof of purchase (receipt)",
+    "This is not a duty punishable by law, but a legal necessity: returning or exchanging goods requires a cash or sales receipt (or an electronic payment receipt)."
    ],
-   "kalit": "talabnoma muddat sotuvchi"
+   "kalit": "chek kvitansiya saqlash dalil"
   },
   {
    "id": "m4",
+   "manba": "O‘zbekiston Respublikasi Fuqarolik kodeksi, 646-modda",
    "uz": [
-    "Dalillarni saqlash",
-    "Rasm, video, yozishmalar va guvohlar — murojaatingizni kuchaytiradi."
+    "Ish va xizmatlar natijasini belgilangan muddatda qabul qilib olish",
+    "Buyurtma asosida tayyorlangan mahsulot yoki bajarilgan xizmatni (masalan, ta’mirlash, tikish) shartnomada kelishilgan muddatda ko‘zdan kechirib, qabul qilib olish kerak. Kamchiliklar aniqlansa, ularni darhol bayon etish lozim."
    ],
    "ru": [
-    "Сохранять доказательства",
-    "Фото, видео, переписка и свидетели усиливают ваше обращение."
+    "Обязанность принять результат работ и услуг в срок",
+    "Изготовленный по заказу товар или выполненную услугу (например, ремонт, пошив) нужно осмотреть и принять в оговорённый договором срок. Обнаруженные недостатки следует сразу заявить."
    ],
    "en": [
-    "Keep evidence",
-    "Photos, videos, messages and witnesses strengthen your complaint."
+    "Duty to accept the result of work and services on time",
+    "Custom-made goods or completed services (e.g. repair, tailoring) must be inspected and accepted within the agreed period. Any defects found should be reported immediately."
    ],
-   "kalit": "dalil rasm video"
+   "kalit": "buyurtma ta'mir tikish qabul qilish muddat"
+  },
+  {
+   "id": "m5",
+   "manba": "Sohaga oid maxsus qoidalar (kommunal xizmatlar)",
+   "uz": [
+    "Hisoblagichlarni but saqlash va ko‘rsatkichlarni to‘g‘ri taqdim etish",
+    "Elektr energiyasi, tabiiy gaz, ichimlik suvi kabi xizmatlardan foydalanganda hisoblagich plombalariga zarar yetkazmaslik, tarmoqqa noqonuniy ulanmaslik va o‘zaro hisob-kitoblarni to‘g‘ri yuritish majburiydir."
+   ],
+   "ru": [
+    "Сохранность счётчиков и правильная передача показаний",
+    "При пользовании электроэнергией, газом, питьевой водой нельзя повреждать пломбы счётчиков и незаконно подключаться к сети; расчёты нужно вести правильно."
+   ],
+   "en": [
+    "Keep meters intact and report readings correctly",
+    "When using electricity, natural gas or drinking water, do not damage meter seals or connect to the network illegally, and keep payments accurate."
+   ],
+   "kalit": "hisoblagich gaz svet suv plomba kommunal"
   }
  ],
  "qonunlar": [

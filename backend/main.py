@@ -242,7 +242,20 @@ def tts(body: dict):
 
 
 SHIKOYAT_SOZ = ("sot", "do'kon", "dokon", "chek", "muddat", "pul", "kafolat", "reklama", "taroz", "buyurtma", "qaytar", "buzil", "olmadi",
-                "bermadi", "aldad", "magazin", "market", "kafe", "сот", "чек", "муддат", "магазин", "продал", "shop", "store", "refund")
+                "bermadi", "aldad", "magazin", "market", "kafe", "oldim", "olgan", "xarid", "ishlama", "nosoz", "sifatsiz", "yaroqsiz",
+                "aynig", "qimmat", "narx", "dori", "apteka", "almashtir", "yetkaz", "kuryer", "restoran", "ovqat", "zahar", "sertifikat",
+                "сот", "чек", "муддат", "магазин", "продал", "купил", "сломал", "аптек", "дорог", "просроч",
+                "shop", "store", "refund", "bought", "broken", "expired", "pharmacy")
+
+
+def _taklif(q, cl):
+    """Haqiqiy shikoyat bo'lsa — chat ostida 'Ariza yuborish' kartasi uchun taklif."""
+    mt = cl["mantiqiy"]
+    if mt["asos"] != "asosli" or cl["ishonch"] < 0.5:
+        return None
+    if not any(w in hissiyot.norm(q) for w in SHIKOYAT_SOZ):
+        return None
+    return {"matn": q, "yo_nalish": cl["yo_nalish"], "tur": cl["tur"], "tur_nomi": cl["tur_nomi"], "jiddiylik": cl["jiddiylik"]}
 
 
 @app.post("/api/chat")
@@ -261,8 +274,15 @@ def chat(body: dict, req: Request):
     if len(q) > 12:
         cl = ai.classify(q)
         mt = cl["mantiqiy"]
-        if mt["asos"] == "asosli" and cl["ishonch"] >= 0.6 and any(w in hissiyot.norm(q) for w in SHIKOYAT_SOZ):
-            tav = {"matn": q, "yo_nalish": cl["yo_nalish"], "tur": cl["tur"], "tur_nomi": cl["tur_nomi"], "jiddiylik": cl["jiddiylik"]}
+        tav = _taklif(q, cl)
+        if not tav and mt["asos"] != "arzimas":
+            # holat oldingi xabarlarda aytilgan bo'lishi mumkin: oxirgi 3 ta xabarni birga tekshiramiz
+            prev = [m["content"] for m in hist if m.get("role") == "user"][-3:]
+            if len(prev) > 1:
+                qq = ". ".join(prev)
+                c2 = ai.classify(qq)
+                if c2["mantiqiy"]["asos"] == "asosli":
+                    tav = _taklif(qq, c2)
     kelishuv = ai.kelishuv_xabari(q) if mt and mt["asos"] == "arzimas" else None
     # 3) qonun manbalari: eski Donishmand kabi — so'rovlarni qayta yozish -> BM25 -> model tanlaydi -> javob
     items = knowledge.search_laws(q, 4)

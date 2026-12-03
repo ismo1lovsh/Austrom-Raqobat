@@ -97,21 +97,24 @@ window.addEventListener("hashchange", route);
 
 // ---------------------------------------------------------------- ovoz
 let rec = null;
-async function toWav(blob) {
-  const ctx = new (window.AudioContext || window.webkitAudioContext)();
-  const buf = await ctx.decodeAudioData(await blob.arrayBuffer()); ctx.close();
-  const sr = 16000, ch = buf.getChannelData(0), ratio = buf.sampleRate / sr, n = Math.floor(ch.length / ratio);
-  let peak = 0, sq = 0; for (let i = 0; i < ch.length; i++) { const a = Math.abs(ch[i]); peak = Math.max(peak, a); sq += ch[i] * ch[i]; }
-  const rms_db = 20 * Math.log10(Math.sqrt(sq / ch.length) + 1e-9);
-  const gain = peak > 0.001 ? Math.min(20, 0.9 / peak) : 1;
-  const pcm = new Int16Array(n);
-  for (let i = 0; i < n; i++) { const v = Math.max(-1, Math.min(1, ch[Math.floor(i * ratio)] * gain)); pcm[i] = v < 0 ? v * 0x8000 : v * 0x7fff; }
-  const out = new DataView(new ArrayBuffer(44 + n * 2)), w = (o, str) => [...str].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0)));
+// Eski Donishmand'dagidek: xom PCM to'g'ridan-to'g'ri yoziladi (siqishsiz), 16 kHz ga o'rtacha qiymat bilan tushiriladi
+function pcmToWav(bufs, rate) {
+  const len = bufs.reduce((n, x) => n + x.length, 0), all = new Float32Array(len); let o = 0;
+  for (const x of bufs) { all.set(x, o); o += x.length; }
+  let peak = 0, sq = 0; for (let i = 0; i < len; i++) { const v = Math.abs(all[i]); if (v > peak) peak = v; sq += all[i] * all[i]; }
+  const rms_db = 20 * Math.log10(Math.sqrt(sq / Math.max(1, len)) + 1e-9);
+  const sr = 16000, ratio = rate / sr, n = Math.floor(len / ratio), pcm = new Int16Array(n);
+  for (let i = 0; i < n; i++) {
+    const a = Math.floor(i * ratio), z = Math.min(len, Math.floor((i + 1) * ratio)); let sum = 0;
+    for (let j = a; j < z; j++) sum += all[j];
+    const v = Math.max(-1, Math.min(1, sum / Math.max(1, z - a))); pcm[i] = v < 0 ? v * 0x8000 : v * 0x7fff;
+  }
+  const buf = new ArrayBuffer(44 + n * 2), out = new DataView(buf), w = (p, str) => { for (let i = 0; i < str.length; i++) out.setUint8(p + i, str.charCodeAt(i)); };
   w(0, "RIFF"); out.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt "); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
   out.setUint32(24, sr, true); out.setUint32(28, sr * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); w(36, "data"); out.setUint32(40, n * 2, true);
-  pcm.forEach((v, i) => out.setInt16(44 + i * 2, v, true));
-  const b = new Blob([out], { type: "audio/wav" }); b.dur = n / sr; b.peak = peak; b.rms_db = rms_db;
-  return b;
+  new Int16Array(buf, 44).set(pcm);
+  const blob = new Blob([buf], { type: "audio/wav" }); blob.dur = n / sr; blob.peak = peak; blob.rms_db = rms_db;
+  return blob;
 }
 let BROWSER_STT = sessionStorage.getItem("bstt") === "1";
 function browserSTT(btn, onText) {
@@ -130,15 +133,19 @@ async function recordToggle(btn, onText, small) {
   if (rec) { rec.stop(); return; }
   if (BROWSER_STT && browserSTT(btn, onText)) { syncNav(true); return; }
   let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: false } }); }
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }); }
   catch (e) { toast("Mikrofonga ruxsat berilmadi"); return; }
-  const chunks = [], mr = new MediaRecorder(stream);
-  mr.ondataavailable = e => chunks.push(e.data);
-  mr.onstop = async () => {
-    stream.getTracks().forEach(x => x.stop()); rec = null; btn.classList.remove("rec"); syncNav(false);
-    btn.innerHTML = '<span class="spin"></span>';
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  try { await ctx.resume(); } catch (e) {}
+  const src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1), bufs = [];
+  proc.onaudioprocess = e => bufs.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+  src.connect(proc); proc.connect(ctx.destination);
+  rec = { stop: async () => {
+    rec = null; proc.disconnect(); src.disconnect(); stream.getTracks().forEach(x => x.stop());
+    const rate = ctx.sampleRate; try { await ctx.close(); } catch (e) {}
+    btn.classList.remove("rec"); syncNav(false); btn.innerHTML = '<span class="spin"></span>';
     try {
-      const wav = await toWav(new Blob(chunks, { type: mr.mimeType || "audio/webm" }));
+      const wav = pcmToWav(bufs, rate);
       if (wav.dur < 0.8) throw new Error("Juda qisqa — tugmani bosib, gapirib bo'lgach yana bosing");
       if (wav.peak < 0.01) throw new Error("Mikrofondan ovoz kelmadi — mikrofon yoqilganini tekshiring");
       const fd = new FormData(); fd.append("audio", wav, "ovoz.wav"); fd.append("lang", LANG === "uzc" ? "uz" : LANG);
@@ -152,8 +159,8 @@ async function recordToggle(btn, onText, small) {
       } else toast(e.message);
     }
     btn.innerHTML = ICN();
-  };
-  mr.start(); rec = mr; btn.classList.add("rec"); btn.innerHTML = STP(); syncNav(true);
+  } };
+  btn.classList.add("rec"); btn.innerHTML = STP(); syncNav(true);
 }
 let audio = null, speakTimer = null, speakQueue = [];
 function setSpeaking(on) { document.querySelectorAll(".bobo").forEach(b => b.classList.toggle("speaking", on)); }
@@ -567,7 +574,7 @@ async function rights() {
   const lk = LANG === "uzc" ? "uz" : LANG;
   const block = (arr, title) => `<div class="stl" style="margin-top:16px">${title}</div>` + arr.map(x => `<details class="card right" data-id="${x.id}" data-s="${esc((x.uz.join(" ") + x[lk].join(" ") + (x.kalit || "")).toLowerCase())}">
       <summary><span class="tag t-em">${ic("shield", 14)}</span><span style="flex:1">${esc(tx(x[lk][0]))}</span><button class="tag t-sf say" data-id="${x.id}" title="${t("listen")}">${ic("vol", 16)}</button></summary>
-      <p>${esc(tx(x[lk][1]))}</p>${x.manba ? `<p class="sm mut">${t("legal")}: ${esc(tx(x.manba))}</p>` : ""}</details>`).join("");
+      ${x.manba ? `<p class="sm" style="color:var(--em);font-weight:600">${t("legal")}: ${esc(tx(x.manba))}</p>` : ""}<p><b>${{ uz: "Sharh", ru: "Комментарий", en: "Explanation" }[lk]}:</b> ${esc(tx(x[lk][1]))}</p></details>`).join("");
   const all = [...KB.huquqlar, ...KB.majburiyatlar, ...(KB.qonunlar || [])];
   $("#view").innerHTML = `<div class="row" style="gap:14px;align-items:center">${boboHTML(84)}<div style="flex:1"><div class="h2">${t("rights_t")}</div>
       <button class="btn" id="all" style="margin-top:8px;padding:10px">${ic("vol", 18)} ${t("listen")}</button></div></div>
@@ -576,7 +583,7 @@ async function rights() {
     <p class="sm mut" style="margin-top:14px">${esc(tx(KB.manba))}. ${esc(tx(KB.eslatma))}</p>`;
   $(".bobo").style.margin = "0";
   $("#rs").oninput = e => { const q = e.target.value.toLowerCase(); document.querySelectorAll(".right").forEach(d => d.style.display = d.dataset.s.includes(q) ? "" : "none"); };
-  const sayOne = x => `${x[lk][0]}. ${x[lk][1]}`;
+  const sayOne = x => `${x[lk][0]}. ${x[lk][1]}`; // bobo sarlavha va sharhni oddiy tilda o'qib beradi
   document.querySelectorAll(".say").forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); const x = all.find(y => y.id === b.dataset.id); document.querySelector(`details[data-id="${x.id}"]`).open = true; speak(sayOne(x), null, true); });
   // barchasini ketma-ket: huquqlar, keyin majburiyatlar
   $("#all").onclick = () => {
