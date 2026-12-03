@@ -33,6 +33,10 @@ def variants(url):
 
 
 def _title(soup):
+    return JUNK.sub("", _title_raw(soup)).strip()
+
+
+def _title_raw(soup):
     head = soup.find("div", class_="ACT_TITLE")
     if head and len(head.get_text(strip=True)) > 8:
         t = head.get_text(" ", strip=True)

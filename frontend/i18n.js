@@ -119,6 +119,7 @@ const T = {
   msgs: ["xabar", "сообщ.", "messages"], no_history: ["Hali suhbat yo'q", "Пока нет чатов", "No chats yet"],
   hist_cloud: ["OneID hisobingizda saqlanadi — istalgan qurilmadan ko'rinadi", "Сохраняется в аккаунте OneID — доступно с любого устройства", "Saved to your OneID account — available on any device"],
   hist_local: ["Faqat shu qurilmada saqlanadi. OneID bilan kirsangiz, hamma qurilmada ko'rinadi.", "Хранится только на этом устройстве. Войдите через OneID — будет на всех устройствах.", "Stored on this device only. Sign in with OneID to see it everywhere."],
+  sound_on: ["Ovoz yoqilgan", "Звук включён", "Sound on"], sound_off: ["Ovoz o'chirilgan", "Звук выключен", "Sound off"],
   biz_answer: ["Sotuvchi javobi", "Ответ продавца", "Seller's reply"], timeline: ["Holat", "Статус", "Status"],
   rights_t: ["Iste'molchi huquqlari", "Права потребителя", "Consumer rights"], duties_t: ["Iste'molchi majburiyatlari", "Обязанности потребителя", "Consumer duties"],
   search: ["Qidirish…", "Поиск…", "Search…"],

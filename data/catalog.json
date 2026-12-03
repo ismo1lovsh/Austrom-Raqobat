@@ -7,14 +7,35 @@
   "nom": "Iste'molchilarning huquqlarini himoya qilish to'g'risida"
  },
  {
-  "url": "https://lex.uz/uz/docs/-6052631",
+  "url": "https://lex.uz/docs/-6052631",
   "short": "REKLAMA",
   "type": "orq",
   "soha": "Reklama",
-  "nom": "Reklama to'g'risida (O'RQ-776)"
+  "nom": "Reklama to'g'risida"
  },
  {
-  "url": "https://lex.uz/uz/docs/-3336169",
+  "url": "https://lex.uz/uz/docs/-6518381",
+  "short": "RAQOBAT",
+  "type": "orq",
+  "soha": "Raqobat",
+  "nom": "Raqobat to'g'risida"
+ },
+ {
+  "url": "https://lex.uz/docs/-20326",
+  "short": "OZIQ",
+  "type": "orq",
+  "soha": "Oziq-ovqat xavfsizligi",
+  "nom": "Oziq-ovqat mahsulotining sifati va xavfsizligi to'g'risida"
+ },
+ {
+  "url": "https://lex.uz/docs/-6392312",
+  "short": "TEXNIK",
+  "type": "orq",
+  "soha": "Texnik tartibga solish",
+  "nom": "Texnik jihatdan tartibga solish to'g'risida"
+ },
+ {
+  "url": "https://lex.uz/docs/-3336169",
   "short": "MUROJAAT",
   "type": "orq",
   "soha": "Murojaatlar",
@@ -25,14 +46,14 @@
   "short": "FK1",
   "type": "kodeks",
   "soha": "Fuqarolik huquqi",
-  "nom": "Fuqarolik kodeksi (1-qism)"
+  "nom": "Fuqarolik kodeksi (1-qism) — Pro huquqiy baho uchun"
  },
  {
   "url": "https://lex.uz/uz/docs/-180552",
   "short": "FK2",
   "type": "kodeks",
   "soha": "Fuqarolik huquqi",
-  "nom": "Fuqarolik kodeksi (2-qism)"
+  "nom": "Fuqarolik kodeksi (2-qism) — Pro huquqiy baho uchun"
  },
  {
   "url": "https://lex.uz/uz/docs/-97664",

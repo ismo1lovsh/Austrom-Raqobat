@@ -106,7 +106,9 @@ def reload():
     ITEMS = ([dict(x, bo_lim="huquq", manba=x.get("manba", KB["manba"])) for x in KB["huquqlar"]] +
              [dict(x, bo_lim="majburiyat", manba=x.get("manba", KB["manba"])) for x in KB["majburiyatlar"]] +
              [dict(x, bo_lim="qonun") for x in KB.get("qonunlar", [])])
-    titles = {d["short"]: d["title"] for d in docs()}
+    # sarlavha: katalogdagi toza nom, bo'lmasa lex.uz sarlavhasi (interfeys yozuvlarisiz)
+    nom = {c["short"]: re.sub(r"\s*\(.*?(uchun|O'RQ).*?\)$", "", c["nom"]) if c["short"] != "MUROJAAT" else c["nom"] for c in catalog()}
+    titles = {d["short"]: nom.get(d["short"]) or clean(d["title"]) for d in docs()}
     LAWS = []
     for a in read_articles():
         qonun = titles.get(a.get("doc")) or a.get("code") or a.get("doc")
@@ -124,6 +126,65 @@ def reload():
     _mat = _vec.transform(docs_)
     _wvec = TfidfVectorizer(preprocessor=lambda t: re.sub(r"(lar|larni|ning|ni|ga|da|dan|ini|ish|ishdi|di|i)\b", "", norm(t)), sublinear_tf=True, min_df=1).fit(docs_)
     _wmat = _wvec.transform(docs_)
+    global _bm
+    _bm = BM25([tok(f"{x['sarlavha']} {x['sarlavha']} {x['sarlavha']} {x.get('bob', '')} {x['matn']}") for x in LAWS]) if LAWS else None
+
+
+# ---- BM25 (qonun moddalari uchun): o'zbek so'zlari qo'shimchaga boy — o'zak taxminan birinchi 6 harf
+import math
+from collections import Counter
+
+_bm = None
+
+
+def tok(t):
+    return [w[:6] for w in re.findall(r"[a-z0-9]+", norm(t).replace("'", "")) if len(w) > 1]
+
+
+class BM25:
+    def __init__(self, corpus, k1=1.5, b=0.75):
+        self.k1, self.b = k1, b
+        self.docs = [Counter(d) for d in corpus]
+        self.lens = [len(d) for d in corpus]
+        self.avg = sum(self.lens) / max(1, len(self.lens))
+        df = Counter(t for d in self.docs for t in d)
+        n = len(corpus)
+        self.idf = {t: math.log((n - f + 0.5) / (f + 0.5) + 1) for t, f in df.items()}
+
+    def scores(self, q, subset=None):
+        out = {}
+        for i in (subset if subset is not None else range(len(self.docs))):
+            d, ln, sc = self.docs[i], self.lens[i], 0.0
+            for t in q:
+                f = d.get(t)
+                if f:
+                    sc += self.idf[t] * f * (self.k1 + 1) / (f + self.k1 * (1 - self.b + self.b * ln / self.avg))
+            if sc > 0:
+                out[i] = sc
+        return out
+
+
+def multi_search(queries, k_each=12, limit=40, docs_=None):
+    """Bir nechta qidiruv so'rovi natijalarini birlashtiradi. docs_ — hujjat kodlari bilan cheklash."""
+    if not _bm:
+        return []
+    subset = [i for i, x in enumerate(LAWS) if x["fayl"] in docs_] if docs_ else None
+    W = {"IHHQ": 1.25, "OZIQ": 1.1, "REKLAMA": 1.1, "TEXNIK": 1.05, "RAQOBAT": 1.05, "MJTK": 1.05, "FK1": .95, "FK2": .95, "MUROJAAT": .9, "FPK": .85, "KONST": .8}
+    best = {}
+    for q in queries:
+        sc = _bm.scores(tok(q), subset)
+        for i in sc:
+            sc[i] *= W.get(LAWS[i]["fayl"], 1)
+        top = sorted(sc, key=sc.get, reverse=True)[:k_each]
+        mx = max((sc[i] for i in top), default=1)
+        for r, i in enumerate(top):
+            best[i] = max(best.get(i, 0), sc[i] / mx - r * 0.01)
+    return [LAWS[i] for i in sorted(best, key=best.get, reverse=True)[:limit]]
+
+
+def by_id(ids):
+    m = {x["id"]: x for x in LAWS}
+    return [m[i] for i in ids if i in m]
 
 
 def _scores(q):
@@ -149,8 +210,12 @@ def search_laws(q, k=4):
     s = _scores(q)
     n = len(ITEMS)
     rasmiy_ihhq = any(x["fayl"] == "IHHQ" for x in LAWS)
-    cand = [(s[n + i], LAWS[i]) for i in range(len(LAWS)) if s[n + i] > 0.12]
-    cand += [(s[i], ITEMS[i]) for i in range(n) if s[i] > 0.08 and (ITEMS[i]["bo_lim"] == "qonun" or not rasmiy_ihhq)]
+    # iste'molchi masalalarida asosiy qonunlar ustun turadi
+    W = {"IHHQ": 1.35, "OZIQ": 1.15, "REKLAMA": 1.15, "TEXNIK": 1.1, "RAQOBAT": 1.05, "MJTK": 1.05,
+         "FK1": 0.9, "FK2": 0.9, "MUROJAAT": 0.85, "FPK": 0.8, "KONST": 0.7}
+    cand = [(s[n + i] * W.get(LAWS[i]["fayl"], 1), LAWS[i]) for i in range(len(LAWS)) if s[n + i] > 0.12]
+    cand += [(s[i] * (0.9 if ITEMS[i]["bo_lim"] == "qonun" else 1), ITEMS[i]) for i in range(n)
+             if s[i] > 0.08 and (ITEMS[i]["bo_lim"] == "qonun" or not rasmiy_ihhq)]
     cand.sort(key=lambda x: -x[0])
     if not cand:
         return []
@@ -203,6 +268,32 @@ TALAB = {
 }
 
 
+SALOM = re.compile(r"^\s*(assalomu\s+alaykum|assalom|salom|hurmatli\s+\w+|iltimos\s+yordam\s+bering)[\s,.!]*", re.I)
+MUROJ = re.compile(r"\b(donishmand|donishman|donişmand)\s*(bobo|ai)?\b[\s,]*|\b(bobo|opa|aka|ustoz)\b[\s,!]*", re.I)
+SAVOL_SOZ = re.compile(r"\b(nima\s+qil\w*|qanday\s+(talab|qil)\w*|qayerga\s+\w+|yordam\s+bering|maslahat\s+bering|nima\s+deysiz|bo.?ladimi|qanday\s+\w+\s+(bor|kerak))\b", re.I)
+
+
+def holat(text):
+    """Hujjat uchun holat bayoni: LLM bo'lsa — rasmiy uslubda; bo'lmasa — salom, murojaat va savollar olib tashlanadi."""
+    t = (text or "").strip()
+    try:
+        import llm
+        if llm.enabled():
+            return llm.rasmiy(t)
+    except Exception as e:
+        print("rasmiy uslub xato:", e)
+    t = MUROJ.sub("", SALOM.sub("", t))
+    out = []
+    for sent in re.split(r"(?<=[.!?])\s+", t):
+        parts = [p for p in re.split(r",\s*", sent.strip()) if p and not SAVOL_SOZ.search(p)]
+        sent = ", ".join(parts).strip(" ,.!?")
+        if len(sent) > 3:
+            out.append(sent[0].upper() + sent[1:] + ".")
+    t = " ".join(out)
+    t = re.sub(r"\bbuzilib qoldim\b", "buzilib qoldi", t)
+    return t or (text or "")
+
+
 def fio(user):
     return user.get("fio") if user else ""
 
@@ -216,7 +307,7 @@ def talabnoma(c: dict, user: dict | None = None) -> str:
             f"Yashash joyi: {(user or {}).get('manzil', '_______________')}\n\n"
             f"TALABNOMA\n\n"
             f"Men {sana} sanasida sizning savdo nuqtangizda ({b.get('manzil', '')}) quyidagi holatga duch keldim:\n"
-            f"{c.get('text', '').strip()}\n\n"
+            f"{c.get('holat') or holat(c.get('text', ''))}\n\n"
             f"{KB['manba']}ga asosan {talab} talab qilaman.\n\n"
             f"Talabim qanoatlantirilmasa, vakolatli davlat organlariga va sudga murojaat qilishga majbur bo'laman.\n"
             f"Ilova (dalillar): {_dalil_list(c)}\n\n"
@@ -236,7 +327,7 @@ def murojaat(c: dict, user: dict | None, organ_nomi: str, boshqarma: str) -> str
             f"Aloqa: Donishmand AI ilovasi orqali (elektron)\n\n"
             f"ARIZA\n(iste'molchi huquqlari buzilishi to'g'risida)\n\n"
             f"Men {sana} sanasida {b.get('nom', '—')} (STIR {b.get('stir', '—')}; manzil: {b.get('manzil', '—')}) savdo nuqtasida "
-            f"quyidagi holatga duch keldim:\n{c.get('text', '').strip()}\n\n"
+            f"quyidagi holatga duch keldim:\n{c.get('holat') or holat(c.get('text', ''))}\n\n"
             f"AI tasnifi (tavsiyaviy): {c.get('tur_nomi', c.get('tur', ''))}; jiddiylik — {c.get('jiddiylik', '')}.\n\n"
             f"Yuqoridagilarni inobatga olib, holatni o'rganib, qonunchilikka muvofiq chora ko'rishingizni va natijasi haqida menga xabar berishingizni so'rayman.\n\n"
             f"Ilovalar (dalillar): {_dalil_list(c)}\n\n"

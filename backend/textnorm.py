@@ -16,8 +16,11 @@ def cyr2lat(t: str) -> str:
     return "".join(CYR.get(ch, CYR.get(ch.lower(), ch)) if ch.lower() in CYR else ch for ch in t)
 
 
+YANGI = str.maketrans({"ö": "o'", "Ö": "O'", "ğ": "g'", "Ğ": "G'", "ş": "sh", "Ş": "Sh", "ç": "ch", "Ç": "Ch"})
+
+
 def norm(t: str) -> str:
-    t = cyr2lat((t or "").lower())
+    t = cyr2lat((t or "").translate(YANGI).lower())  # yangi alifbo (ö, ğ, ş, ç) ham tushuniladi
     t = APOS.sub("'", t)
     t = re.sub(r"(?<=[og])'", "", t)  # o' / g' -> o / g (apostrofsiz yozuv bilan tenglashtirish)
     t = re.sub(r"[^\w\s%']", " ", t)

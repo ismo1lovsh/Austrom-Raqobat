@@ -22,5 +22,69 @@
   "type": "konst",
   "soha": "Konstitutsiyaviy huquq",
   "moddalar": 161
+ },
+ {
+  "short": "IHHQ",
+  "title": "Ҳужжатга таклиф юбориш Аудиони тинглаш Ҳужжат элементидан ҳавола олиш Isteʼmolchilarning huquqlarini himoya qilish toʻgʻrisida",
+  "url": "https://lex.uz/docs/-4704",
+  "type": "orq",
+  "soha": "Iste'molchilar huquqlari",
+  "moddalar": 30
+ },
+ {
+  "short": "REKLAMA",
+  "title": "Ҳужжатга таклиф юбориш Аудиони тинглаш Ҳужжат элементидан ҳавола олиш Reklama toʻgʻrisida",
+  "url": "https://lex.uz/docs/-6052631",
+  "type": "orq",
+  "soha": "Reklama",
+  "moddalar": 53
+ },
+ {
+  "short": "RAQOBAT",
+  "title": "Hujjatga taklif yuborish Audioni tinglash Hujjat elementidan havola olish Raqobat toʻgʻrisida",
+  "url": "https://lex.uz/uz/docs/-6518381",
+  "type": "orq",
+  "soha": "Raqobat",
+  "moddalar": 49
+ },
+ {
+  "short": "OZIQ",
+  "title": "Ҳужжатга таклиф юбориш Аудиони тинглаш Ҳужжат элементидан ҳавола олиш OZIQ-OVQAT MAHSULOTINING SIFATI VA XAVFSIZLIGI TOʻGʻRISIDA",
+  "url": "https://lex.uz/docs/-20326",
+  "type": "orq",
+  "soha": "Oziq-ovqat xavfsizligi",
+  "moddalar": 18
+ },
+ {
+  "short": "TEXNIK",
+  "title": "Ҳужжатга таклиф юбориш Аудиони тинглаш Ҳужжат элементидан ҳавола олиш Texnik jihatdan tartibga solish toʻgʻrisida",
+  "url": "https://lex.uz/docs/-6392312",
+  "type": "orq",
+  "soha": "Texnik tartibga solish",
+  "moddalar": 53
+ },
+ {
+  "short": "MUROJAAT",
+  "title": "Ҳужжатга таклиф юбориш Аудиони тинглаш Ҳужжат элементидан ҳавола олиш “Jismoniy va yuridik shaxslarning murojaatlari toʻgʻrisida”gi Oʻzbekiston Respublikasi qonuniga oʻzgartish va qoʻshimchalar kiritish haqida",
+  "url": "https://lex.uz/docs/-3336169",
+  "type": "orq",
+  "soha": "Murojaatlar",
+  "moddalar": 38
+ },
+ {
+  "short": "FK1",
+  "title": "Hujjatga taklif yuborish Audioni tinglash Hujjat elementidan havola olish OʻZBEKISTON RESPUBLIKASINING FUQAROLIK KODEKSI",
+  "url": "https://lex.uz/uz/docs/-111189",
+  "type": "kodeks",
+  "soha": "Fuqarolik huquqi",
+  "moddalar": 376
+ },
+ {
+  "short": "FK2",
+  "title": "Hujjatga taklif yuborish Audioni tinglash Hujjat elementidan havola olish OʻZBEKISTON RESPUBLIKASINING FUQAROLIK KODEKSI",
+  "url": "https://lex.uz/uz/docs/-180552",
+  "type": "kodeks",
+  "soha": "Fuqarolik huquqi",
+  "moddalar": 804
  }
 ]

@@ -16,6 +16,7 @@ const I = {
   lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', scale: '<path d="M12 3v18M5 21h14M6 7h12M6 7l-3 7a3 3 0 0 0 6 0zM18 7l-3 7a3 3 0 0 0 6 0z"/>',
   kb: '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M18 13h.01M8 16h8M10 13h4"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M3 12a9 9 0 0 1 2.6-6.4M3 4v4h4"/>',
+  voloff: '<path d="M11 5L6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/>',
   copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>', hand: '<path d="M7 11V6a2 2 0 0 1 4 0v5M11 10V4a2 2 0 0 1 4 0v6M15 10V6a2 2 0 0 1 4 0v7a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-3.4L3 13a2 2 0 0 1 3.4-2L7 12"/>',
   star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
 };
@@ -75,7 +76,7 @@ function shell() {
   $("#nav").innerHTML = items.map(([href, i, k]) => href === "#chat"
     ? `<a href="#chat" class="micnav ${h.startsWith(href) ? "on" : ""}" id="navmic"><span class="pc">${ic("mic", 30, 2.2)}</span></a>`
     : `<a href="${href}" class="${h.startsWith(href) || (href === "#my" && h.startsWith("#c/")) ? "on" : ""}">${ic(i)}${t(k)}</a>`).join("");
-  $("#navmic").onclick = e => { e.preventDefault(); if (location.hash.startsWith("#chat")) { const m = $("#mic"); m && m.click(); } else { AUTO_MIC = true; location.hash = "#chat"; } };
+  $("#navmic").onclick = e => { e.preventDefault(); if (location.hash.startsWith("#chat")) { const m = $("#mic"); m && m.click(); } else { newChat(); AUTO_MIC = true; location.hash = "#chat"; } };
   document.body.classList.toggle("chatmode", h.startsWith("#chat"));
 }
 async function route() {
@@ -166,6 +167,7 @@ async function speak(text, onDone, force) {
     audio.onplay = () => setSpeaking(true); audio.onpause = () => setSpeaking(false); audio.onended = () => { setSpeaking(false); onDone && onDone(); };
     await audio.play();
   } catch (e) {
+    if (e.status && e.status !== 503) toast("Ovoz: " + e.message);
     setSpeaking(true); speakTimer = setTimeout(() => { setSpeaking(false); onDone && onDone(); }, Math.min(14000, 600 + text.length * 55));
   }
 }
@@ -210,7 +212,7 @@ async function syncChats() {
     CHATS.sort((a, b) => b.updated - a.updated);
   } catch (e) { }
 }
-function newChat() { saveChat(); CHAT = []; CHAT_ID = null; localStorage.removeItem("chat_id"); stopSpeak(); }
+function newChat() { saveChat(); CHAT = []; CHAT_ID = null; TEXTMODE = false; localStorage.removeItem("chat_id"); stopSpeak(); }
 async function openChat(id) {
   const c = CHATS.find(x => x.id === id); if (!c) return;
   if (c.remote && ME) { try { const r = await api("/api/chats/" + id); c.messages = r.messages; c.remote = false; } catch (e) { } }
@@ -232,13 +234,13 @@ async function historyPanel() {
   d.onclick = e => { if (e.target === d) d.remove(); };
   draw(); document.body.appendChild(d);
 }
-let TEXTMODE = false, AUTO_MIC = false, MUTE = localStorage.getItem("mute") === "1";
+let TEXTMODE = false, AUTO_MIC = false, MUTE = localStorage.getItem("ovoz_ochiq") === "0";
 function tile(href, icon, title, sub, color, badge = "") {
   return `<a href="${href}" class="tile"><span class="ti" style="background:${color[0]};color:${color[1]}">${icon}</span><b>${title}</b><span class="sm mut">${sub}</span>${badge}</a>`;
 }
 async function home() {
   $("#view").innerHTML = `
-  <a href="#chat" class="card hello" style="text-decoration:none;color:inherit">${boboHTML(86)}
+  <a href="#chat" class="card hello" id="hellocard" style="text-decoration:none;color:inherit">${boboHTML(86)}
     <div style="flex:1"><b class="L" style="font-size:19px">${t("hello")}</b><div class="sm mut" style="margin-top:4px">${t("hello_sub")}</div>
     <span class="btn" style="margin-top:10px;padding:10px;font-size:14.5px">${ic("mic", 18)} ${t("ask_bobo")}</span></div></a>
   <div class="tiles">
@@ -249,6 +251,7 @@ async function home() {
   </div>
   <div id="last"></div>`;
   $(".hello .bobo").style.margin = "0";
+  $("#hellocard").onclick = e => { e.preventDefault(); newChat(); location.hash = "#chat"; };
   try {
     const my = await api("/api/my");
     if (my.length && $("#last")) { const c = my[0];
@@ -274,9 +277,9 @@ function chatPage() {
       <div class="chips" style="justify-content:center;flex-wrap:wrap">${["q1", "q2", "q3", "q4"].map(k => `<button class="chip" data-q="${esc(t(k))}">${t(k)}</button>`).join("")}</div></div>`;
     $("#chatEmpty").querySelectorAll("[data-q]").forEach(b => b.onclick = () => ask(b.dataset.q)); };
   empty(); drawChat();
-  const setMute = () => { $("#mute").classList.toggle("off", MUTE); $("#mute").style.opacity = MUTE ? .45 : 1; };
+  const setMute = () => { $("#mute").innerHTML = ic(MUTE ? "voloff" : "vol", 19); $("#mute").title = MUTE ? t("sound_off") : t("sound_on"); $("#mute").style.color = MUTE ? "var(--cor)" : ""; };
   setMute();
-  $("#mute").onclick = () => { MUTE = !MUTE; localStorage.setItem("mute", MUTE ? "1" : "0"); if (MUTE) stopSpeak(); setMute(); };
+  $("#mute").onclick = () => { MUTE = !MUTE; localStorage.setItem("ovoz_ochiq", MUTE ? "0" : "1"); if (MUTE) stopSpeak(); setMute(); toast(MUTE ? t("sound_off") : t("sound_on")); };
   $("#clr2").onclick = () => { newChat(); chatPage(); };
   $("#hist").onclick = historyPanel;
   const setMode = m => { TEXTMODE = m; $("#cmp").classList.toggle("text", m); if (m) setTimeout(() => $("#q").focus(), 50); };
@@ -298,9 +301,10 @@ function drawChat(typing) {
       ${m.kelishuv ? `<div class="card" style="margin-top:10px;padding:12px;border:2px solid var(--sf)"><div class="stl">${ic("hand", 14)} ${t("deal_t")}</div><p class="sm" style="margin-top:6px">${esc(m.kelishuv)}</p><button class="btn sec cpk" data-i="${i}" style="margin-top:8px">${ic("copy", 18)} ${t("copy")}</button></div>` : ""}
       ${m.link ? `<div class="cta"><a class="btn" href="#c/${m.link}" style="text-decoration:none">${t("timeline")}</a></div>` : ""}
       ${m.taklif && !m.sent ? claimCard(m, i) : ""}
-      <div class="sm mut" style="margin-top:6px">${t("advisory")}</div></div>`).join("") + (typing ? `<div class="bb typing"><span></span><span></span><span></span></div>` : "");
+      <div class="row" style="justify-content:space-between;margin-top:6px"><span class="sm mut">${t("advisory")}</span><button class="tag t-sf sayit" data-i="${i}" title="🔊">${ic("vol", 15)}</button></div></div>`).join("") + (typing ? `<div class="bb typing"><span></span><span></span><span></span></div>` : "");
   el.querySelectorAll(".cc").forEach(bindClaim);
   el.querySelectorAll(".cpk").forEach(b => b.onclick = () => copyText(CHAT[+b.dataset.i].kelishuv));
+  el.querySelectorAll(".sayit").forEach(b => b.onclick = () => speak(CHAT[+b.dataset.i].content, null, true));
   window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
 }
 async function ask(q, ovoz) {

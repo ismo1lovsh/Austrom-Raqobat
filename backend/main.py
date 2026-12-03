@@ -256,25 +256,49 @@ def chat(body: dict, req: Request):
     if h["asabiy"] and not hissiyot.tinchlantirilganmi(hist):
         return {"javob": hissiyot.TINCH[lk(lang)], "tinch": True, "hissiyot": h, "manbalar": [], "murojaat_taklifi": None}
     need(req, "advokat" if rejim == "advokat" else "chat", "premium" if rejim == "advokat" else None)
-    # 2) qonun manbalari
-    items = knowledge.search_laws(q, 4)
-    ctx = knowledge.context(q, items)
-    manbalar = [knowledge.as_source(x) for x in items]
-    # 3) mantiqiy tekshiruv va ariza taklifi (o'zimizning model)
+    # 2) mantiqiy tekshiruv va ariza taklifi (o'zimizning model)
     tav, mt = None, None
     if len(q) > 12:
         cl = ai.classify(q)
         mt = cl["mantiqiy"]
-        if mt["asos"] == "asosli" and cl["ishonch"] >= 0.6 and any(w in q.lower() for w in SHIKOYAT_SOZ):
+        if mt["asos"] == "asosli" and cl["ishonch"] >= 0.6 and any(w in hissiyot.norm(q) for w in SHIKOYAT_SOZ):
             tav = {"matn": q, "yo_nalish": cl["yo_nalish"], "tur": cl["tur"], "tur_nomi": cl["tur_nomi"], "jiddiylik": cl["jiddiylik"]}
     kelishuv = ai.kelishuv_xabari(q) if mt and mt["asos"] == "arzimas" else None
+    # 3) qonun manbalari: eski Donishmand kabi — so'rovlarni qayta yozish -> BM25 -> model tanlaydi -> javob
+    items = knowledge.search_laws(q, 4)
+    if llm.enabled() and knowledge.LAWS and not (mt and mt["asos"] != "asosli"):
+        try:
+            rw = llm.rewrite(q)
+            kod = [k for k in rw.get("kodlar", []) if any(x["fayl"] == k for x in knowledge.LAWS)]
+            cands = knowledge.multi_search([q] + rw.get("sorovlar", []), 12, 40)
+            if kod:
+                cands = knowledge.multi_search([q] + rw.get("sorovlar", []), 10, 20, set(kod)) + [c for c in cands if c["fayl"] not in kod][:20]
+            ids = llm.select(q, cands) if cands else []
+            arts = knowledge.by_id(ids) or cands[:4]
+            r = llm.answer(q, arts, hist, lang) if rejim != "advokat" else None
+            if r and (r.get("javob") or "").strip():
+                # model ko'rsatgan manbalar + javobga berilgan boshqa moddalar (hech biri tushib qolmasin)
+                used = knowledge.by_id(r.get("manbalar") or [])
+                used += [a for a in arts if a not in used]
+                used = used[:5]
+                return {"javob": r["javob"], "manbalar": [knowledge.as_source(x) for x in used] if r.get("topildi", True) else [],
+                        "murojaat_taklifi": tav, "mantiqiy": mt, "kelishuv": kelishuv, "hissiyot": h, "rejim": "qonun"}
+            if rejim == "advokat":
+                items = arts
+        except Exception as e:
+            print("qonun javobi xato (zaxira yo'lga o'tiladi):", e)
+    ctx = knowledge.context(q, items)
+    manbalar = [knowledge.as_source(x) for x in items]
     if mt and mt["asos"] != "asosli":
         manbalar = []
     if llm.enabled():
         try:
-            return {"javob": llm.chat(hist, lang, ctx, rejim), "manbalar": manbalar, "murojaat_taklifi": tav, "mantiqiy": mt, "kelishuv": kelishuv, "hissiyot": h}
+            jv = llm.chat(hist, lang, ctx, rejim)
+            if jv.strip():
+                return {"javob": jv, "manbalar": manbalar, "murojaat_taklifi": tav, "mantiqiy": mt, "kelishuv": kelishuv, "hissiyot": h}
+            print("chat: LLM bo'sh javob qaytardi — bazadan javob beriladi")
         except Exception as e:
-            print("chat xato:", e)
+            print("chat xato (bazadan javob beriladi):", e)
     L = lk(lang)
     if mt and mt["asos"] != "asosli":
         javob = mt["izoh"] + {"uz": " Sotuvchiga yuborish uchun muloyim xat tayyorlab qo'ydim.", "ru": " Я подготовил вежливое сообщение продавцу.",
@@ -359,7 +383,7 @@ def businesses():
 
 # ================================================================ murojaat (iste'molchi)
 def _docs(text, res, b, dalillar, user):
-    c = {"text": text, "tur": res["tur"], "tur_nomi": res["tur_nomi"], "jiddiylik": res["jiddiylik"], "business": b, "dalillar": dalillar}
+    c = {"text": text, "holat": knowledge.holat(text), "tur": res["tur"], "tur_nomi": res["tur_nomi"], "jiddiylik": res["jiddiylik"], "business": b, "dalillar": dalillar}
     organ = res["organ"]
     return knowledge.talabnoma(c, user), knowledge.murojaat(c, user, ai.TAX["organlar"][organ], db.boshqarma(organ))
 
